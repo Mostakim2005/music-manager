@@ -99,6 +99,7 @@ import { setupUpdateHandlers } from './modules/update';
 import { createMainWindow, initializeWindowManager, setAppQuitting } from './modules/window';
 import { initWindowSizeManager } from './modules/window-size';
 import { initializeFfmpegTools } from './modules/ffmpegTools';
+import { initializeNowPlayingWebhook } from './modules/nowPlayingWebhook';
 import { initializeYoutube } from './modules/youtube';
 
 const iconPath = app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources');
@@ -136,6 +137,7 @@ function initialize(configStore: any) {
   initializeTagAndMetadataManager();
   initializeYoutube();
   initializeFfmpegTools();
+  initializeNowPlayingWebhook();
 
   mainWindow = createMainWindow(icon);
 

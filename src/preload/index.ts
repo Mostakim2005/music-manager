@@ -79,7 +79,9 @@ const VALID_INVOKE_CHANNELS = new Set<string>([
   'yt:binaryStatus',
   'yt:updateBinary',
   'ffmpeg:extract-range',
-  'ffmpeg:remove-segments'
+  'ffmpeg:remove-segments',
+  'webhook:get-config',
+  'webhook:set-config'
 ]);
 
 const VALID_SEND_CHANNELS = new Set<string>([
