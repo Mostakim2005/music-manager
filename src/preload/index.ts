@@ -81,7 +81,8 @@ const VALID_INVOKE_CHANNELS = new Set<string>([
   'ffmpeg:extract-range',
   'ffmpeg:remove-segments',
   'webhook:get-config',
-  'webhook:set-config'
+  'webhook:set-config',
+  'history:import-json-file'
 ]);
 
 const VALID_SEND_CHANNELS = new Set<string>([

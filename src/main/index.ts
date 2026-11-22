@@ -99,6 +99,7 @@ import { setupUpdateHandlers } from './modules/update';
 import { createMainWindow, initializeWindowManager, setAppQuitting } from './modules/window';
 import { initWindowSizeManager } from './modules/window-size';
 import { initializeFfmpegTools } from './modules/ffmpegTools';
+import { initializeHistoryImporter } from './modules/historyImporter';
 import { initializeNowPlayingWebhook } from './modules/nowPlayingWebhook';
 import { initializeYoutube } from './modules/youtube';
 
@@ -138,6 +139,7 @@ function initialize(configStore: any) {
   initializeYoutube();
   initializeFfmpegTools();
   initializeNowPlayingWebhook();
+  initializeHistoryImporter();
 
   mainWindow = createMainWindow(icon);
 
