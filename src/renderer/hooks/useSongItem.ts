@@ -30,15 +30,13 @@ export function useSongItem(props: { item: SongResult; canRemove?: boolean }) {
   const isPlaying = computed(() => playMusic.value.id === props.item.id);
 
   const isFavorite = computed(() => {
-    const numericId =
-      typeof props.item.id === 'string' ? parseInt(props.item.id, 10) : props.item.id;
-    return playerStore.favoriteList.includes(numericId);
+    const targetId = String(props.item.id);
+    return playerStore.favoriteList.some((existingId) => String(existingId) === targetId);
   });
 
   const isDislike = computed(() => {
-    const numericId =
-      typeof props.item.id === 'string' ? parseInt(props.item.id, 10) : props.item.id;
-    return playerStore.dislikeList.includes(numericId);
+    const targetId = String(props.item.id);
+    return playerStore.dislikeList.some((existingId) => String(existingId) === targetId);
   });
 
   const artists = computed(() => {
@@ -68,13 +66,12 @@ export function useSongItem(props: { item: SongResult; canRemove?: boolean }) {
 
   const toggleFavorite = async (e: Event) => {
     e && e.stopPropagation();
-    const numericId =
-      typeof props.item.id === 'string' ? parseInt(props.item.id, 10) : props.item.id;
+    const songId = props.item.id;
 
     if (isFavorite.value) {
-      playerStore.removeFromFavorite(numericId);
+      playerStore.removeFromFavorite(songId);
     } else {
-      playerStore.addToFavorite(numericId);
+      playerStore.addToFavorite(songId);
     }
   };
 

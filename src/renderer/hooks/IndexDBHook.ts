@@ -53,14 +53,11 @@ const useIndexedDB = async <T extends string, S extends Record<T, Record<string,
 
       const request = store.add(value);
 
-      request.onsuccess = () => {
-        console.log('Success');
-        resolve();
-      };
-
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || request.error);
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
       request.onerror = (event) => {
         console.error('Failed to add:', (event.target as IDBRequest).error);
-        reject((event.target as IDBRequest).error);
       };
     });
   };
@@ -72,14 +69,9 @@ const useIndexedDB = async <T extends string, S extends Record<T, Record<string,
       const store = tx.objectStore(storeName);
       const request = store.put(value);
 
-      request.onsuccess = () => {
-        console.log('Success');
-        resolve();
-      };
-
-      request.onerror = (event) => {
-        reject((event.target as IDBRequest).error);
-      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || request.error);
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
     });
   };
 
@@ -111,14 +103,9 @@ const useIndexedDB = async <T extends string, S extends Record<T, Record<string,
       const store = tx.objectStore(storeName);
       const request = store.delete(key);
 
-      request.onsuccess = () => {
-        console.log('Deleted');
-        resolve();
-      };
-
-      request.onerror = (event) => {
-        reject((event.target as IDBRequest).error);
-      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || request.error);
+      tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
     });
   };
 
@@ -200,7 +187,10 @@ function getMusicDBInstance(): Promise<MusicDBInstance> {
         { name: 'music_failed_cache', keyPath: 'id' }
       ],
       3
-    );
+    ).catch((err) => {
+      musicDBPromise = null;
+      throw err;
+    });
   }
   return musicDBPromise;
 }

@@ -503,34 +503,36 @@ export async function linkVariant(
  */
 export async function mergeSongs(keepId: string, dropId: string): Promise<void> {
   const db = getLibraryDB();
-  const [keepSong, dropSong] = await Promise.all([db.songs.get(keepId), db.songs.get(dropId)]);
-  if (!keepSong || !dropSong) return;
+  await db.transaction('rw', db.songs, db.variants, async () => {
+    const [keepSong, dropSong] = await Promise.all([db.songs.get(keepId), db.songs.get(dropId)]);
+    if (!keepSong || !dropSong) return;
 
-  const dropVariants = await db.variants.where('songId').equals(dropId).toArray();
-  for (const variant of dropVariants) {
-    await db.variants.update(variant.id, { songId: keepId });
-  }
+    const dropVariants = await db.variants.where('songId').equals(dropId).toArray();
+    for (const variant of dropVariants) {
+      await db.variants.update(variant.id, { songId: keepId });
+    }
 
-  const updates: Partial<Song> = {};
-  if (!keepSong.youtubeId && dropSong.youtubeId) {
-    updates.youtubeId = dropSong.youtubeId;
-  }
-  if (!keepSong.coverPath && dropSong.coverPath) {
-    updates.coverPath = dropSong.coverPath;
-  }
-  if (
-    (dropSong.lastPlayedAt ?? 0) > (keepSong.lastPlayedAt ?? 0) &&
-    dropSong.lastPositionSec !== undefined
-  ) {
-    updates.lastPositionSec = dropSong.lastPositionSec;
-    updates.lastPlayedAt = dropSong.lastPlayedAt;
-  }
+    const updates: Partial<Song> = {};
+    if (!keepSong.youtubeId && dropSong.youtubeId) {
+      updates.youtubeId = dropSong.youtubeId;
+    }
+    if (!keepSong.coverPath && dropSong.coverPath) {
+      updates.coverPath = dropSong.coverPath;
+    }
+    if (
+      (dropSong.lastPlayedAt ?? 0) > (keepSong.lastPlayedAt ?? 0) &&
+      dropSong.lastPositionSec !== undefined
+    ) {
+      updates.lastPositionSec = dropSong.lastPositionSec;
+      updates.lastPlayedAt = dropSong.lastPlayedAt;
+    }
 
-  if (Object.keys(updates).length > 0) {
-    await db.songs.update(keepId, updates);
-  }
+    if (Object.keys(updates).length > 0) {
+      await db.songs.update(keepId, updates);
+    }
 
-  await db.songs.delete(dropId);
+    await db.songs.delete(dropId);
+  });
 }
 
 /**

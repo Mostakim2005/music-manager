@@ -34,7 +34,7 @@ export const useFavoriteStore = defineStore('favorite', () => {
         (existingId) => !isBilibiliIdMatch(existingId, id)
       );
     } else {
-      favoriteList.value.filter((existingId) => existingId !== id);
+      favoriteList.value = favoriteList.value.filter((existingId) => String(existingId) !== String(id));
     }
     setLocalStorageItem('favoriteList', favoriteList.value);
   };

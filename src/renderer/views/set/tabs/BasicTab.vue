@@ -295,6 +295,7 @@ const handleRomanizationChange = (enabled: boolean) => {
     const raw = JSON.parse(localStorage.getItem('lyric-config') || '{}');
     raw.showRomanization = enabled;
     localStorage.setItem('lyric-config', JSON.stringify(raw));
+    window.dispatchEvent(new CustomEvent('lyric-config-change', { detail: raw }));
   } catch {
     // ignore
   }
@@ -305,6 +306,7 @@ const handleTranslationChange = (enabled: boolean) => {
     const raw = JSON.parse(localStorage.getItem('lyric-config') || '{}');
     raw.showTranslation = enabled;
     localStorage.setItem('lyric-config', JSON.stringify(raw));
+    window.dispatchEvent(new CustomEvent('lyric-config-change', { detail: raw }));
   } catch {
     // ignore
   }

@@ -61,10 +61,17 @@ export const getMusicLrc = async (
       }
     }
 
-    try {
-      await saveData('music_lyric', { id, data: lyricPayload, createTime: Date.now() });
-    } catch (error) {
-      console.warn('Failed to save lyric cache:', error);
+    const hasLyricContent = Boolean(
+      lyricPayload?.lrc?.lyric?.trim() ||
+        lyricPayload?.tlyric?.lyric?.trim() ||
+        lyricPayload?.romalrc?.lyric?.trim()
+    );
+    if (hasLyricContent) {
+      try {
+        await saveData('music_lyric', { id, data: lyricPayload, createTime: Date.now() });
+      } catch (error) {
+        console.warn('Failed to save lyric cache:', error);
+      }
     }
 
     return { data: lyricPayload };

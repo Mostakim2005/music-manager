@@ -104,6 +104,8 @@ class AudioService {
       if (rgEnabled !== null) this.replayGainEnabled = JSON.parse(rgEnabled) === true;
       const gpEnabled = localStorage.getItem('gaplessPlaybackEnabled');
       if (gpEnabled !== null) this.gaplessEnabled = JSON.parse(gpEnabled) === true;
+      const sfEnabled = localStorage.getItem('smoothFadeEnabled');
+      if (sfEnabled !== null) this.smoothFadeEnabled = JSON.parse(sfEnabled) === true;
     } catch {
       // ignore storage errors in test/restricted environments
     }
@@ -553,6 +555,9 @@ class AudioService {
         } catch {
           // ignore
         }
+        if (this.context && this.context.state === 'suspended') {
+          void this.context.resume().catch(() => {});
+        }
         return this.audio.play().then(() => {
           this.fadeInVolume(PLAY_PAUSE_FADE_DURATION);
           return this.audio;
@@ -627,6 +632,10 @@ class AudioService {
               // safe fallback
             }
             await this.audio.play();
+            if (settled) {
+              this.audio.pause();
+              return;
+            }
             this.fadeInVolume(PLAY_PAUSE_FADE_DURATION);
           } else {
             this.applyVolume(this.volume);
@@ -834,6 +843,7 @@ class AudioService {
 
   public stop() {
     this.cancelFadeTimer();
+    this.pendingSeekTime = null;
     this.crossfadeActive = false;
     this.forceResetOperationLock();
     if (this.currentTrack && this.audio?.currentTime > 0) {

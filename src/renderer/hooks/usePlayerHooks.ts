@@ -230,11 +230,16 @@ export const loadLrc = async (id: string | number, song?: SongResult): Promise<I
       const { data } = await getMusicLrc(cacheKey, song);
       lyricData = data;
 
-      if (lyricData) {
+      const hasLyricText = Boolean(
+        lyricData?.lrc?.lyric?.trim() ||
+          lyricData?.tlyric?.lyric?.trim() ||
+          lyricData?.romalrc?.lyric?.trim()
+      );
+      if (hasLyricText) {
         cacheLyric(cacheKey as any, lyricData);
       }
 
-      if (isElectron && lyricData) {
+      if (isElectron && hasLyricText) {
         void window.api
           .cacheLyric(cacheKey, lyricData)
           .catch((error: unknown) => console.warn('Failed to write disk lyric cache:', error));

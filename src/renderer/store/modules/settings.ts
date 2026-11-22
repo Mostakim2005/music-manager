@@ -48,9 +48,17 @@ export const useSettingsStore = defineStore('settings', () => {
   };
 
   const getInitialSettings = () => {
-    const savedSettings = isElectron
-      ? window.api?.getStoreValue?.('set')
-      : JSON.parse(localStorage.getItem('appSettings') || '{}');
+    let savedSettings: Record<string, any> = {};
+    if (isElectron) {
+      savedSettings = window.api?.getStoreValue?.('set') || {};
+    } else {
+      try {
+        savedSettings = JSON.parse(localStorage.getItem('appSettings') || '{}');
+      } catch (error) {
+        console.error('[settings] Failed to parse localStorage appSettings, falling back to defaults:', error);
+        savedSettings = {};
+      }
+    }
 
     const customizer = (_objValue: any, srcValue: any) => {
       if (isArray(srcValue)) {
@@ -101,6 +109,10 @@ export const useSettingsStore = defineStore('settings', () => {
     setSetData({ autoTheme: auto });
 
     if (auto) {
+      if (systemThemeCleanup) {
+        systemThemeCleanup();
+        systemThemeCleanup = null;
+      }
       const systemTheme = getSystemTheme();
       theme.value = systemTheme;
       applyTheme(systemTheme);

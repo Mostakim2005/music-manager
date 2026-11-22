@@ -23,7 +23,9 @@ export const useUserStore = defineStore('user', () => {
   const userDetail = ref<IUserDetail | null>(null);
   const recordList = ref<any[]>([]);
   const loginType = ref<'token' | 'cookie' | 'qr' | 'uid' | null>(
-    getLocalStorageItem('loginType', null)
+    (typeof localStorage !== 'undefined'
+      ? (localStorage.getItem('loginType') as 'token' | 'cookie' | 'qr' | 'uid' | null)
+      : null)
   );
   const searchValue = ref('');
   const searchType = ref(1);

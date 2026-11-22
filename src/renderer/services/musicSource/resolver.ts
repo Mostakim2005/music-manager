@@ -108,18 +108,25 @@ export const resolveSong = async (
   if (!options.force) {
     const cached = await MusicResolveCache.getCachedMusicUrl(songId, sourceKeys ?? globalKeys);
     if (cached) {
-      return {
-        media: validatePluginMediaSource({
-          url: cached.url,
-          format: cached.format,
-          br: cached.br
-        })!,
-        providerKey: cached.providerKey,
-        providerName: cached.providerName,
-        attempts: [
-          { providerKey: cached.providerKey, ok: true, reason: 'no-source', detail: 'cache-hit' }
-        ]
-      };
+      const validated = validatePluginMediaSource({
+        url: cached.url,
+        format: cached.format,
+        br: cached.br,
+        headers: cached.headers
+      });
+      if (validated) {
+        return {
+          media: {
+            ...validated,
+            url: remoteMediaProxyUrl(validated.url, validated.headers)
+          },
+          providerKey: cached.providerKey,
+          providerName: cached.providerName,
+          attempts: [
+            { providerKey: cached.providerKey, ok: true, reason: 'no-source', detail: 'cache-hit' }
+          ]
+        };
+      }
     }
   }
 
@@ -193,6 +200,7 @@ export const resolveSong = async (
           url: media.url,
           format: result.media.format,
           br: result.media.br,
+          headers: media.headers,
           providerKey: provider.key,
           providerName: provider.name
         },

@@ -166,7 +166,13 @@ export const playTrack = async (
 
   // Lazily inspect embedded YouTube link for local track on play
   if (music.playMusicUrl?.startsWith('local://')) {
-    const rawPath = decodeURIComponent(music.playMusicUrl.replace('local://', ''));
+    const stripped = music.playMusicUrl.replace('local://', '');
+    let rawPath = stripped;
+    try {
+      rawPath = decodeURIComponent(stripped);
+    } catch {
+      rawPath = stripped;
+    }
     if (rawPath && typeof window !== 'undefined') {
       import('@/services/youtubeService')
         .then(({ youtubeService }) => {

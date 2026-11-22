@@ -108,7 +108,6 @@ export const getImageLinearBackground = async (imageSrc: string): Promise<IColor
       const midStop = tinycolor(vibrantPalette.muted).toRgbString();
       const darkStop = tinycolor(vibrantPalette.darkVibrant).toRgbString();
       const backgroundColor = `linear-gradient(to bottom, ${lightStop} 0%, ${midStop} 50%, ${darkStop} 100%)`;
-      applyDynamicPaletteToRoot(vibrantPalette, backgroundColor);
       return {
         backgroundColor,
         primaryColor,
@@ -126,7 +125,6 @@ export const getImageLinearBackground = async (imageSrc: string): Promise<IColor
       muted: tinycolor(primaryColor).desaturate(25).toHexString(),
       darkMuted: tinycolor(primaryColor).darken(30).desaturate(25).toHexString()
     };
-    applyDynamicPaletteToRoot(fallbackPalette, backgroundColor);
     return {
       backgroundColor,
       primaryColor,

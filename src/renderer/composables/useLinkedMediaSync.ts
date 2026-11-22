@@ -26,6 +26,12 @@ export function useLinkedMediaSync(
       });
     }
 
+    if (video.readyState < 1) return;
+    if (Number.isFinite(video.duration) && video.duration > 0 && audio.currentTime >= video.duration) {
+      if (!video.paused) video.pause();
+      return;
+    }
+
     const drift = video.currentTime - audio.currentTime;
     const absDrift = Math.abs(drift);
 

@@ -36,9 +36,11 @@ export const useSleepTimerStore = defineStore('sleepTimer', () => {
   const currentSleepTimer = computed(() => sleepTimer.value);
   const hasSleepTimerActive = computed(() => sleepTimer.value.type !== SleepTimerType.NONE);
 
+  const nowTick = ref(Date.now());
+
   const sleepTimerRemainingTime = computed(() => {
     if (sleepTimer.value.type === SleepTimerType.TIME && sleepTimer.value.endTime) {
-      const remaining = Math.max(0, sleepTimer.value.endTime - Date.now());
+      const remaining = Math.max(0, sleepTimer.value.endTime - nowTick.value);
       return Math.ceil(remaining / 60000);
     }
     return 0;
@@ -72,7 +74,9 @@ export const useSleepTimerStore = defineStore('sleepTimer', () => {
 
     setLocalStorageItem('sleepTimer', sleepTimer.value);
 
+    nowTick.value = Date.now();
     timerInterval.value = window.setInterval(() => {
+      nowTick.value = Date.now();
       checkSleepTimer();
     }, 1000) as unknown as number;
 

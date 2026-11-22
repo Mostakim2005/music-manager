@@ -4,22 +4,25 @@ import { debounce } from 'lodash';
 
 const pendingWrites = new Map<string, string>();
 
-const safeSetItem = (key: string, value: string) => {
+const safeSetItem = (key: string, value: string): boolean => {
   try {
     localStorage.setItem(key, value);
+    return true;
   } catch (error) {
     console.error(
       `[debouncedStorage] localStorage write failed, key=${key} (quota likely exceeded):`,
       error
     );
+    return false;
   }
 };
 
 const flushPendingWrites = () => {
-  pendingWrites.forEach((value, key) => {
-    safeSetItem(key, value);
-  });
-  pendingWrites.clear();
+  for (const [key, value] of Array.from(pendingWrites.entries())) {
+    if (safeSetItem(key, value)) {
+      pendingWrites.delete(key);
+    }
+  }
 };
 
 const debouncedFlush = debounce(flushPendingWrites, 2000);
@@ -28,7 +31,7 @@ const debouncedFlush = debounce(flushPendingWrites, 2000);
  *
  */
 export const debouncedLocalStorage = {
-  getItem: (key: string) => localStorage.getItem(key),
+  getItem: (key: string) => (pendingWrites.has(key) ? pendingWrites.get(key)! : localStorage.getItem(key)),
   setItem: (key: string, value: string) => {
     pendingWrites.set(key, value);
     debouncedFlush();
@@ -48,4 +51,12 @@ export const flushDebouncedStorage = () => {
 
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeunload', flushDebouncedStorage);
+  window.addEventListener('pagehide', flushDebouncedStorage);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        flushDebouncedStorage();
+      }
+    });
+  }
 }

@@ -76,9 +76,9 @@ export const minifySong = (s: SongResult): MinifiedSong => {
     name: s.name,
     picUrl: stripDataUrl(s.picUrl),
     ar: (artistList?.map((a) => ({ id: a.id, name: a.name })) ?? []) as Artist[],
-    al: (s.al?.id
+    al: (s.al && (s.al.id !== undefined || s.al.name)
       ? {
-          id: s.al.id,
+          id: s.al.id ?? 0,
           name: s.al.name,
           picUrl: stripDataUrl(s.al.picUrl)
         }
