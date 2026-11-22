@@ -3,6 +3,7 @@ import Store from 'electron-store';
 import * as fs from 'fs';
 import fetch from 'node-fetch';
 import * as path from 'path';
+import { assertSafePublicHttpUrl } from '../utils/security';
 import { Readable } from 'stream';
 
 import { getStore } from './config';
@@ -64,34 +65,6 @@ function buildLocalFileResponse(
 /**
  */
 export function initializeFileManager() {
-  protocol.handle('local', async (request) => {
-    try {
-      // local:///<absolute-path>
-      let filePath = decodeURIComponent(request.url.replace(/^local:\/\/\/?/, ''));
-
-      if (/^\/[a-zA-Z]:\//.test(filePath)) {
-        filePath = filePath.slice(1);
-      }
-
-      if (process.platform !== 'win32' && !filePath.startsWith('/')) {
-        filePath = '/' + filePath;
-      }
-
-      filePath = path.normalize(filePath);
-
-      const stat = await fs.promises.stat(filePath).catch(() => null);
-      if (!stat?.isFile()) {
-        console.error('File not found:', filePath);
-        return new Response(null, { status: 404 });
-      }
-
-      return buildLocalFileResponse(filePath, stat.size, request.headers.get('range'));
-    } catch (error) {
-      console.error('Error handling local protocol:', error);
-      return new Response(null, { status: 500 });
-    }
-  });
-
   ipcMain.handle('check-file-exists', (_, filePath) => {
     try {
       return fs.existsSync(filePath);
@@ -99,20 +72,6 @@ export function initializeFileManager() {
       console.error('Error checking if file exists:', error);
       return false;
     }
-  });
-
-  ipcMain.handle('get-supported-audio-formats', () => {
-    return {
-      formats: [
-        { ext: 'mp3', name: 'MP3' },
-        { ext: 'm4a', name: 'M4A/AAC' },
-        { ext: 'flac', name: 'FLAC' },
-        { ext: 'wav', name: 'WAV' },
-        { ext: 'ogg', name: 'OGG Vorbis' },
-        { ext: 'aac', name: 'AAC' }
-      ],
-      default: 'mp3'
-    };
   });
 
   ipcMain.handle('select-directory', async () => {
@@ -296,12 +255,9 @@ export function initializeFileManager() {
     async (_, sourceUrl: string): Promise<{ name: string; content: string; url: string }> => {
       let url: URL;
       try {
-        url = new URL(sourceUrl);
-      } catch {
-        throw new Error('Invalid source script URL.');
-      }
-      if (!/^https?:$/.test(url.protocol)) {
-        throw new Error('Source script URL must use HTTP or HTTPS.');
+        url = await assertSafePublicHttpUrl(sourceUrl);
+      } catch (err: any) {
+        throw new Error(err?.message || 'Invalid or blocked source script URL.');
       }
 
       const controller = new AbortController();
@@ -309,11 +265,15 @@ export function initializeFileManager() {
       try {
         const response = await fetch(url.toString(), {
           method: 'GET',
-          headers: { 'User-Agent': 'MusicManager/5.4.1' },
+          headers: { 'User-Agent': `MusicManager/${app.getVersion()}` },
           signal: controller.signal
         });
         if (!response.ok) {
           throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+        const contentLengthHeader = Number(response.headers.get('content-length') || 0);
+        if (contentLengthHeader > 2 * 1024 * 1024) {
+          throw new Error('Source script must not exceed 2 MB.');
         }
         const content = await response.text();
         if (content.length > 2 * 1024 * 1024) {

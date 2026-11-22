@@ -114,9 +114,9 @@ export function initializeMpris(mainWindowRef: BrowserWindow) {
     };
 
     mprisPlayer.on('seek', (offset: number) => {
-      if (mainWindow) {
-        const newPosition = Math.max(0, currentPosition + offset / 1000000);
-        mainWindow.webContents.send('mpris-seek', newPosition);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        const newPositionSec = Math.max(0, (currentPosition + offset) / 1_000_000);
+        mainWindow.webContents.send('mpris-seek', newPositionSec);
       }
     });
 
@@ -172,7 +172,7 @@ export function updateMprisCurrentSong(song: SongInfo | null) {
   const duration = song.duration || song.dt || song.song?.duration || 0;
 
   mprisPlayer.metadata = {
-    'mpris:trackid': mprisPlayer.objectPath(`track/${song.id || 0}`),
+    'mpris:trackid': mprisPlayer.objectPath(`track/${String(song.id || 0).replace(/[^A-Za-z0-9_]/g, '_')}`),
     'mpris:length': duration * 1000,
     'mpris:artUrl': song.picUrl || '',
     'xesam:title': song.name || '',

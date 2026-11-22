@@ -638,11 +638,12 @@ class DownloadManager {
       fileExtension = `.${task.type || 'mp3'}`;
     }
 
-    // Download lyrics via LRCLIB
+    // Download lyrics via LRCLIB only when enabled
     let lyricsContent = '';
     let lyricData: any = null;
     try {
-      if (task.songInfo?.name) {
+      const shouldFetchLyric = getStore().get('set.downloadSaveLyric') !== false;
+      if (shouldFetchLyric && task.songInfo?.name) {
         const queryTerm = [
           task.songInfo.name,
           task.songInfo.ar?.[0]?.name || (task.songInfo as any).artists?.[0]?.name

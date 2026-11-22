@@ -28,15 +28,22 @@ let prevTray: Tray | null = null;
 let nextTray: Tray | null = null;
 let songTitleTray: Tray | null = null;
 
+let mainWindowRef: BrowserWindow | null = null;
 let isPlaying = false;
 let currentSong: SongInfo | null = null;
 
 const LANGUAGES = getLanguageOptions();
 
+function getTrayIconsDir(): string {
+  return app.isPackaged
+    ? join(process.resourcesPath, 'icons')
+    : join(app.getAppPath(), 'resources/icons');
+}
+
 export function updatePlayState(playing: boolean) {
   isPlaying = playing;
-  if (tray) {
-    updateTrayMenu(BrowserWindow.getAllWindows()[0]);
+  if (tray && mainWindowRef && !mainWindowRef.isDestroyed()) {
+    updateTrayMenu(mainWindowRef);
   }
   updateStatusBarTray();
 }
@@ -60,8 +67,8 @@ function getTruncatedSongTitle(song: SongInfo | null, maxLength: number = 14): s
 
 export function updateCurrentSong(song: SongInfo | null) {
   currentSong = song;
-  if (tray) {
-    updateTrayMenu(BrowserWindow.getAllWindows()[0]);
+  if (tray && mainWindowRef && !mainWindowRef.isDestroyed()) {
+    updateTrayMenu(mainWindowRef);
   }
   updateStatusBarTray();
 }
@@ -104,8 +111,7 @@ function updateStatusBarTray() {
 
   if (playPauseTray) {
     const iconPath = join(
-      app.getAppPath(),
-      'resources/icons',
+      getTrayIconsDir(),
       isPlaying ? 'pause.png' : 'play.png'
     );
     const icon = nativeImage.createFromPath(iconPath).resize(iconSize);
@@ -118,6 +124,8 @@ function updateStatusBarTray() {
 }
 
 export function updateTrayMenu(mainWindow: BrowserWindow) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  mainWindowRef = mainWindow;
   if (!tray) return;
 
   if (process.platform === 'darwin') {
@@ -337,7 +345,7 @@ function initializeStatusBarTray(mainWindow: BrowserWindow) {
   });
 
   const titleIcon = nativeImage
-    .createFromPath(join(app.getAppPath(), 'resources/icons', 'note.png'))
+    .createFromPath(join(getTrayIconsDir(), 'play.png'))
     .resize({ width: 16, height: 16 });
   titleIcon.setTemplateImage(true);
   songTitleTray = new Tray(titleIcon);

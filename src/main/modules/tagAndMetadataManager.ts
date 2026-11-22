@@ -3,7 +3,7 @@
 // automatic phonetic romanization (romalrc), and atomic ID3/FLAC tag writing with physical renaming.
 
 import axios from 'axios';
-import { spawnSync } from 'child_process';
+import { spawn } from 'child_process';
 import * as crypto from 'crypto';
 import { app, dialog, ipcMain } from 'electron';
 import type { FlacTags } from 'flac-tagger';
@@ -113,13 +113,36 @@ async function writeFfmpegTags(
 
     args.push(tempOut);
 
-    const res = spawnSync(ffmpeg, args, { stdio: 'pipe' });
-    if (res.status !== 0) {
-      const errOut = res.stderr ? res.stderr.toString('utf8') : 'Unknown error';
-      throw new Error(
-        `FFmpeg tagging failed with exit code ${res.status}: ${errOut.slice(0, 300)}`
-      );
-    }
+    await new Promise<void>((resolve, reject) => {
+      const child = spawn(ffmpeg, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+      let errOut = '';
+      const timer = setTimeout(() => {
+        try {
+          child.kill('SIGTERM');
+        } catch {
+          // ignore
+        }
+        reject(new Error('FFmpeg tagging timed out after 60 seconds'));
+      }, 60000);
+
+      child.stderr?.on('data', (chunk: Buffer) => {
+        if (errOut.length < 2048) {
+          errOut += chunk.toString('utf8');
+        }
+      });
+      child.on('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        if (code === 0) {
+          resolve();
+        } else {
+          reject(new Error(`FFmpeg tagging failed with exit code ${code}: ${errOut.slice(0, 300)}`));
+        }
+      });
+    });
 
     await safeReplaceFile(tempOut, filePath);
   } finally {

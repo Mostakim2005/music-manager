@@ -54,7 +54,9 @@ const normalizeReleaseNotes = (releaseNotes: UpdateInfo['releaseNotes']): string
 
 const broadcastUpdateState = () => {
   for (const window of BrowserWindow.getAllWindows()) {
-    window.webContents.send('app-update:state', updateState);
+    if (!window.isDestroyed()) {
+      window.webContents.send('app-update:state', updateState);
+    }
   }
 };
 
@@ -192,7 +194,10 @@ const downloadUpdate = async (): Promise<AppUpdateState> => {
 };
 
 const hasDownloadableUpdate = () => {
-  return updateState.status === APP_UPDATE_STATUS.available;
+  return (
+    updateState.status === APP_UPDATE_STATUS.available ||
+    (updateState.status === APP_UPDATE_STATUS.error && Boolean(updateState.availableVersion))
+  );
 };
 
 const openReleasePage = async (): Promise<boolean> => {

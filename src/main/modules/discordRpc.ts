@@ -138,7 +138,7 @@ function syncActivity(): void {
       .setActivity({
         details: `${currentSongInfo.name}`.slice(0, 128),
         state: `by ${artistText}`.slice(0, 128),
-        largeImageKey: currentSongInfo.picUrl || 'alger_logo',
+        largeImageKey: /^https:\/\//i.test(currentSongInfo.picUrl || '') ? currentSongInfo.picUrl : 'music_manager_logo',
         largeImageText: albumText.slice(0, 128),
         smallImageKey: isPlayingState ? 'play' : 'pause',
         smallImageText: isPlayingState ? 'Playing' : 'Paused',
