@@ -3,7 +3,7 @@ import path from 'node:path';
 
 const CJK = /[\u4e00-\u9fa5]/;
 const exts = ['.ts', '.vue', '.css', '.html'];
-// Deliberate CJK exemptions. Rationale: docs/REMOVED_FEATURES.md §7.
+// Deliberate CJK exemptions. Rationale: docs/DECISIONS_AND_TRAPS.md.
 const skipPrefixes = [
   'src/i18n/lang/', // locale bundle data
   'src/shared/transliteration.ts', // pinyin / kana / bangla romanisation tables
@@ -53,3 +53,7 @@ const translit = fs
   .filter((l) => CJK.test(l)).length;
 console.log(`\nexempt: src/i18n/lang/** = ${zhLines} lines in ${zhFiles} files`);
 console.log(`exempt: src/shared/transliteration.ts = ${translit} lines`);
+
+if (total > 0) {
+  process.exit(1);
+}

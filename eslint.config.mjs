@@ -103,7 +103,7 @@ export default [
       'no-setter-return': 'off',
       'no-this-before-super': 'off',
       'no-undef': 'off',
-      'no-unreachable': 'off',
+      'no-unreachable': 'error',
       'no-unsafe-negation': 'off',
       'no-var': 'error',
       'prefer-const': 'error',
@@ -170,7 +170,7 @@ export default [
       'vue/multi-word-component-names': 'off',
       'vue/component-name-in-template-casing': ['error', 'kebab-case'],
       'vue/no-reserved-props': 'off',
-      'vue/no-v-html': 'off',
+      'vue/no-v-html': 'error',
       'vue/first-attribute-linebreak': 'off',
       'vue-scoped-css/enforce-style-type': [
         'error',

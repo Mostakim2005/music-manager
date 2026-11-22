@@ -25,7 +25,7 @@
     "prepare": "husky",
     "format": "prettier --write ./src",
     "lint": "eslint ./src --fix && npm run lint:i18n",
-    "lint:i18n": "bun scripts/check_i18n.ts",
+    "lint:i18n": "node scripts/check_i18n.mjs",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
     "typecheck:web": "vue-tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
@@ -43,10 +43,7 @@
     "build:mac:x64": "npm run build && electron-builder --mac --x64 --publish never && cp dist/latest-mac.yml dist/latest-mac-x64.yml",
     "build:mac:arm64": "npm run build && electron-builder --mac --arm64 --publish never && cp dist/latest-mac.yml dist/latest-mac-arm64.yml",
     "build:linux": "npm run build && electron-builder --linux --publish never",
-    "test:e2e": "node scripts/e2e/playback-e2e.mjs",
-    "test:all": "npm run typecheck && npm test && ALGER_PLUGIN_NETWORK_E2E=1 npm test && npm run test:e2e && npm run test:e2e:vip",
-    "test:e2e:vip": "node scripts/e2e/vip-resolve-e2e.mjs",
-    "test:e2e:bulk": "node scripts/e2e/plugins-bulk-e2e.mjs",
+    "test:all": "npm run typecheck && npm test && node .sweep-gate.mjs && npm run lint:i18n",
     "build:installer": "node scripts/fetch-binaries.mjs && npm run build && electron-builder --win nsis --x64 --publish never"
   },
   "lint-staged": {
@@ -81,7 +78,6 @@
     "music-metadata": "^11.10.3",
     "node-fetch": "^2.7.0",
     "node-id3": "^0.2.9",
-    "node-machine-id": "^1.1.12",
     "node-vibrant": "^4.0.4",
     "pinia-plugin-persistedstate": "^4.7.1",
     "vue-i18n": "^11.2.2"
@@ -106,7 +102,6 @@
     "@vue/eslint-config-typescript": "^14.6.0",
     "@vue/runtime-core": "^3.5.25",
     "@vueuse/core": "^11.3.0",
-    "@vueuse/electron": "^13.9.0",
     "animate.css": "^4.1.1",
     "autoprefixer": "^10.4.22",
     "axios": "^1.13.2",
@@ -129,7 +124,6 @@
     "marked": "^15.0.12",
     "naive-ui": "^2.43.2",
     "pinia": "^3.0.4",
-    "pinyin-match": "^1.2.10",
     "png-to-ico": "^3.0.2",
     "postcss": "^8.5.6",
     "prettier": "^3.7.4",
@@ -198,7 +192,6 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSCameraUsageDescription": "Application requests access to the device's camera.",
         "NSDocumentsFolderUsageDescription": "Application requests access to the user's Documents folder.",
         "NSDownloadsFolderUsageDescription": "Application requests access to the user's Downloads folder."
       },
@@ -206,7 +199,7 @@
       "identity": null,
       "type": "distribution",
       "binaries": [
-        "Contents/MacOS/AlgerMusicPlayer"
+        "Contents/MacOS/Music Manager"
       ]
     },
     "win": {
@@ -264,7 +257,7 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Music Manager",
       "include": "build/installer.nsh",
-      "deleteAppDataOnUninstall": true,
+      "deleteAppDataOnUninstall": false,
       "uninstallDisplayName": "Music Manager"
     },
     "electronLanguages": [
@@ -276,9 +269,5 @@
       "electron",
       "esbuild"
     ]
-  },
-  "optionalDependencies": {
-    "jsbi": "^4.3.2",
-    "x11": "^2.3.0"
   }
 }

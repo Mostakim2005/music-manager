@@ -317,4 +317,4 @@ flowchart LR
   1. Add the field to `src/renderer/types/lyric.ts` -> `LyricConfig` and `DEFAULT_LYRIC_CONFIG`.
   2. Add the toggle in `src/renderer/components/lyric/LyricSettings.vue`.
   3. Consume it in `src/renderer/components/lyric/MusicFull.vue` (config is mirrored via `src/renderer/utils/lyricConfig.ts` -> `writeLyricConfig`).
-- **To update project documentation:** follow the blueprints in `C:\Users\kazir\.agent-templates\DOC_BLUEPRINTS.md`; every section needs a `### [TYPE: slug] | Aliases: ...` header and a one-line summary. Never add line-number anchors.
+- **To update project documentation:** follow the project documentation blueprints; every section needs a `### [TYPE: slug] | Aliases: ...` header and a one-line summary. Never add line-number anchors.

@@ -96,7 +96,7 @@ whenever a `v*` tag is pushed:
 ## Development
 
 ```powershell
-cd AlgerMusicPlayer
+cd music-manager
 npm install
 
 npm run dev              # electron-vite dev server with hot reload
@@ -110,7 +110,7 @@ npm run build:installer  # NSIS installer
 ### Repository layout
 
 ```
-AlgerMusicPlayer/
+music-manager/
 ├── src/main/            Electron main process, IPC handlers, window setup
 ├── src/preload/         Context-isolation bridge
 ├── src/renderer/        Vue 3 frontend (views, components, stores, services)

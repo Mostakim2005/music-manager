@@ -32,8 +32,17 @@ const ffmpegTarget = path.join(binDir, ffmpegBinaryName);
 
 // A pinned, small essentials build. Only use direct-binary URLs here: this
 // helper streams raw bytes to disk and cannot unpack an archive.
+const platformArch = `${process.platform}-${process.arch}`;
+const FFMPEG_PLATFORM_MAP = {
+  'win32-x64': 'ffmpeg-win32-x64',
+  'darwin-x64': 'ffmpeg-darwin-x64',
+  'darwin-arm64': 'ffmpeg-darwin-arm64',
+  'linux-x64': 'ffmpeg-linux-x64',
+  'linux-arm64': 'ffmpeg-linux-arm64'
+};
+const ffmpegArtifact = FFMPEG_PLATFORM_MAP[platformArch] || 'ffmpeg-win32-x64';
 const FFMPEG_URLS = [
-  'https://github.com/eugeneware/ffmpeg-static/releases/latest/download/ffmpeg-win32-x64'
+  `https://github.com/eugeneware/ffmpeg-static/releases/latest/download/${ffmpegArtifact}`
 ];
 
 if (!fs.existsSync(ffmpegTarget)) {
@@ -62,12 +71,18 @@ if (!fs.existsSync(ffmpegTarget)) {
 const ytDlpBinaryName = isWindows ? 'yt-dlp.exe' : 'yt-dlp';
 const ytDlpTarget = path.join(binDir, ytDlpBinaryName);
 
-function downloadFile(url, destPath) {
+function downloadFile(url, destPath, redirectCount = 0) {
+  if (redirectCount > 5) {
+    return Promise.reject(new Error(`Too many redirects downloading ${url}`));
+  }
+  if (!String(url).startsWith('https://')) {
+    return Promise.reject(new Error(`Refusing non-HTTPS download URL: ${url}`));
+  }
   return new Promise((resolve, reject) => {
     https
-      .get(url, { headers: { 'User-Agent': 'MusicManager/5.4.1' } }, (res) => {
+      .get(url, { headers: { 'User-Agent': 'MusicManager/5.4.2' } }, (res) => {
         if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          return resolve(downloadFile(res.headers.location, destPath));
+          return resolve(downloadFile(res.headers.location, destPath, redirectCount + 1));
         }
         if (res.statusCode !== 200) {
           return reject(new Error(`Failed to download ${url}: HTTP status ${res.statusCode}`));

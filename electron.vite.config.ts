@@ -20,8 +20,7 @@ export default defineConfig({
     },
     plugins: [
       vue(),
-      viteCompression(),
-      VueDevTools(),
+      ...(process.env.NODE_ENV === 'development' ? [VueDevTools()] : []),
       AutoImport({
         imports: [
           'vue',
@@ -47,7 +46,7 @@ export default defineConfig({
       }
     },
     server: {
-      host: '0.0.0.0',
+      host: '127.0.0.1',
       port: 2389
     }
   }

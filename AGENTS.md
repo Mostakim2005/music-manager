@@ -9,7 +9,7 @@
 
 ## 2. Mandatory Verification & Build Commands
 * **Type Check:** `npm run typecheck` (`npm run typecheck:node && npm run typecheck:web`)
-* **Test Suite:** `npm test` (`vitest run`, 18 test files, 170 tests)
+* **Test Suite:** `npm test` (`vitest run`, 23 test files, 207 tests)
 * **English Sweep Gate:** `node .sweep-gate.mjs` (must exit 0 with 0 non-exempt CJK lines)
 * **Bundle Build:** `npm run build` (generates bundle and auto-import component stubs)
 * **Portable Exe Build:** `npm run build:portable`

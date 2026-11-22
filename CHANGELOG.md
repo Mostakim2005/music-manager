@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.4.2
+
+### Codebase Audit Hardening & Maintenance
+
+- **Security & Isolation**: Hardened main-process local media/protocol/diagnostics/remote-control servers, added SSRF validation across proxy/plugin fetchers, eliminated renderer `v-html` XSS sinks, added CSP, and removed remote CDN execution in `opencc`.
+- **Stability & Data Integrity**: Resolved playback/download concurrency bugs, MPRIS seek unit mismatch, favorite/ID coercion bugs, IndexedDB transaction durability, and `debouncedStorage` stale-read/quota issues.
+- **Performance, UI & Tooling Parity**: Debounced 1Hz listening stats writes, eliminated 512 MB startup `db.ts` heap load, fixed dark-mode contrast selectors and accessibility semantics, and aligned CI/i18n/sweep-gate tooling.
+
 ## v5.4.1
 
 ### Rebranding in Release Binaries & Update Repointing
@@ -202,25 +210,3 @@ Two exemptions inside `src/` are deliberate and documented in
 - 日推不感兴趣调用官方接口 - 感谢 [harenchi](https://github.com/souvenp) 的贡献
 - 代码提交流程优化，添加 lint-staged
 
-## 赞赏支持☕️
-
-[赞赏列表](https://donate.alger.fun/donate)
-
-<table>
-  <tr>
-    <th style="text-align:center">微信赞赏</th>
-    <th style="width:100px"></th>
-    <th style="text-align:center">支付宝赞赏</th>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="https://github.com/algerkong/algerkong/blob/main/wechat.jpg?raw=true" alt="WeChat QRcode" width="200"><br>
-      <h6>☕️喝点咖啡继续干</h6>
-    </td>
-    <td></td>
-    <td align="center">
-      <img src="https://github.com/algerkong/algerkong/blob/main/alipay.jpg?raw=true" alt="Alipay QRcode" width="200"><br>
-      <h6>🍔来个汉堡</h6>
-    </td>
-  </tr>
-</table>

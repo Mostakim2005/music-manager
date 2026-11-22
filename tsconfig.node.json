@@ -9,23 +9,24 @@
   ],
   "compilerOptions": {
     "composite": true,
+    "baseUrl": ".",
     "types": [
       "electron-vite/node"
     ],
     "moduleResolution": "bundler",
-  },
-  "paths": {
-    "@/*": [
-      "src/renderer/*"
-    ],
-    "@renderer/*": [
-      "src/renderer/*"
-    ],
-    "@main/*": [
-      "src/main/*"
-    ],
-    "@i18n/*": [
-      "src/i18n/*"
-    ]
+    "paths": {
+      "@/*": [
+        "src/renderer/*"
+      ],
+      "@renderer/*": [
+        "src/renderer/*"
+      ],
+      "@main/*": [
+        "src/main/*"
+      ],
+      "@i18n/*": [
+        "src/i18n/*"
+      ]
+    }
   }
 }
