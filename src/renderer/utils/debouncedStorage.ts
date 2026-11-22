@@ -31,7 +31,8 @@ const debouncedFlush = debounce(flushPendingWrites, 2000);
  *
  */
 export const debouncedLocalStorage = {
-  getItem: (key: string) => (pendingWrites.has(key) ? pendingWrites.get(key)! : localStorage.getItem(key)),
+  getItem: (key: string) =>
+    pendingWrites.has(key) ? pendingWrites.get(key)! : localStorage.getItem(key),
   setItem: (key: string, value: string) => {
     pendingWrites.set(key, value);
     debouncedFlush();
@@ -50,9 +51,11 @@ export const flushDebouncedStorage = () => {
 };
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('beforeunload', flushDebouncedStorage);
-  window.addEventListener('pagehide', flushDebouncedStorage);
-  if (typeof document !== 'undefined') {
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('beforeunload', flushDebouncedStorage);
+    window.addEventListener('pagehide', flushDebouncedStorage);
+  }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
         flushDebouncedStorage();

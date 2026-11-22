@@ -6,13 +6,6 @@ import homeRouter from '@/router/home';
 import otherRouter from '@/router/other';
 import { useSettingsStore } from '@/store/modules/settings';
 
-import { useUserStore } from '../store/modules/user';
-
-function getUserId(): string | null {
-  const userStore = useUserStore();
-  return userStore.user?.userId?.toString() || null;
-}
-
 // Helper to access settings store in guards
 let _settingsStore: ReturnType<typeof useSettingsStore> | null = null;
 const getSettingsStore = () => {

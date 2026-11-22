@@ -2,8 +2,9 @@
  */
 
 import { ipcMain } from 'electron';
-import { assertSafePublicHttpUrl } from '../utils/security';
 import fetch, { type RequestInit } from 'node-fetch';
+
+import { assertSafePublicHttpUrl } from '../utils/security';
 
 interface LxHttpRequest {
   url: string;

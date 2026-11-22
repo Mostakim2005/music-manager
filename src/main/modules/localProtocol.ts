@@ -2,6 +2,7 @@ import { protocol } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Readable } from 'stream';
+
 import { isAllowedMediaExtension } from '../utils/security';
 
 const MIME_TYPES: Record<string, string> = {

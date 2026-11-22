@@ -43,9 +43,10 @@
           <div
             class="mx-6 mb-6 max-h-80 overflow-y-auto rounded-2xl bg-gray-50 dark:bg-gray-800/50"
           >
+            <!-- eslint-disable-next-line vue/no-v-html -->
             <div
-              class="p-5 text-sm text-gray-600 dark:text-gray-300 leading-relaxed"
               v-html="parsedReleaseNotes"
+              class="p-5 text-sm text-gray-600 dark:text-gray-300 leading-relaxed"
             ></div>
           </div>
 
@@ -77,10 +78,10 @@
 
 <script setup lang="ts">
 import { marked } from 'marked';
-import { escapeHtml, sanitizeMarkdownHtml } from '@/utils/sanitizeHtml';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { escapeHtml, sanitizeMarkdownHtml } from '@/utils/sanitizeHtml';
 import { checkUpdate, getProxyNodes, UpdateResult } from '@/utils/update';
 
 import config from '../../../../package.json';

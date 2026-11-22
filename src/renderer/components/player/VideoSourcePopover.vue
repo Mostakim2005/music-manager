@@ -267,7 +267,8 @@
               </button>
             </div>
             <p v-if="extractedIdFromPaste" class="text-xs text-emerald-400 mt-1 font-mono">
-              <i class="ri-check-line mr-1" aria-hidden="true"></i>Valid YouTube ID: {{ extractedIdFromPaste }}
+              <i class="ri-check-line mr-1" aria-hidden="true"></i>Valid YouTube ID:
+              {{ extractedIdFromPaste }}
             </p>
           </div>
 

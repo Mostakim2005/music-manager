@@ -10,7 +10,7 @@
       lazy
       preview-disabled
     />
-    <MultiArtworkCard
+    <multi-artwork-card
       v-else
       :covers="collageCovers || []"
       size="60px"

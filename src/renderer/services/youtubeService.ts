@@ -208,10 +208,9 @@ export const youtubeService = {
                 .split('/')
                 .pop()
                 ?.replace(/\.[^.]+$/, '') || '';
-            let [title, artist] = basename.split(' - ').map((s) => s.trim());
-            if (!artist) {
-              artist = 'YouTube';
-            }
+            const parts = basename.split(' - ').map((s) => s.trim());
+            const title = parts[0] || '';
+            const artist = parts[1] || 'YouTube';
 
             const { ingestLocalTrack, linkVariant } = await import('@/services/songLibrary');
             const ingestRes = await ingestLocalTrack({

@@ -60,9 +60,7 @@
           class="hidden"
           @change="handleAutoEqFileUpload"
         />
-        <n-button size="tiny" secondary @click="triggerAutoEqFile">
-          Import AutoEQ .txt
-        </n-button>
+        <n-button size="tiny" secondary @click="triggerAutoEqFile"> Import AutoEQ .txt </n-button>
         <n-button size="tiny" secondary @click="showAutoEqPaste = !showAutoEqPaste">
           {{ showAutoEqPaste ? 'Hide Paste' : 'Paste Profile' }}
         </n-button>
@@ -87,9 +85,7 @@
         <span v-if="autoEqFeedback" class="text-xs text-emerald-500">{{ autoEqFeedback }}</span>
         <span v-else class="text-xs text-gray-400"></span>
         <div class="flex items-center gap-2">
-          <n-button size="tiny" type="primary" @click="applyPastedAutoEq">
-            Apply AutoEQ
-          </n-button>
+          <n-button size="tiny" type="primary" @click="applyPastedAutoEq"> Apply AutoEQ </n-button>
         </div>
       </div>
     </div>
@@ -114,10 +110,7 @@
     </div>
 
     <!-- Active Parametric Filter List -->
-    <div
-      v-if="isParametric"
-      class="rounded-lg bg-gray-50 dark:bg-gray-800 p-4 space-y-3"
-    >
+    <div v-if="isParametric" class="rounded-lg bg-gray-50 dark:bg-gray-800 p-4 space-y-3">
       <div class="flex items-center justify-between">
         <div class="text-sm font-medium text-gray-700 dark:text-gray-200">
           Active Parametric Filter Chain ({{ parametricBands.length }} bands)
@@ -209,8 +202,7 @@ const autoEqFileInputRef = ref<HTMLInputElement | null>(null);
 
 const isParametric = computed(
   () =>
-    dspBands.value.length !== frequencies.length ||
-    dspBands.value.some((b) => b.type !== 'peaking')
+    dspBands.value.length !== frequencies.length || dspBands.value.some((b) => b.type !== 'peaking')
 );
 const parametricBands = computed(() => dspBands.value);
 

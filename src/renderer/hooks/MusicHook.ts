@@ -1,5 +1,5 @@
 import { cloneDeep } from 'lodash';
-import { computed, type ComputedRef, nextTick, onUnmounted, ref, watch } from 'vue';
+import { computed, type ComputedRef, nextTick, ref, watch } from 'vue';
 
 import { musicDB } from '@/hooks/IndexDBHook';
 import { audioService } from '@/services/audioService';
@@ -348,8 +348,8 @@ const setupAudioListeners = () => {
         // is not playing this song does the video element push nowTime.
         const audioIsMaster = Boolean(
           currentSound &&
-            audioService.getCurrentTrack()?.id === store.playMusic.id &&
-            !currentSound.paused
+          audioService.getCurrentTrack()?.id === store.playMusic.id &&
+          !currentSound.paused
         );
 
         if (!isVideoMode || audioIsMaster) {

@@ -5,7 +5,9 @@
     @dblclick="handlePlay"
   >
     <!-- 1. Track Index -->
-    <div class="w-7 text-center font-mono text-xs text-neutral-400 dark:text-neutral-500 shrink-0 tabular-nums">
+    <div
+      class="w-7 text-center font-mono text-xs text-neutral-400 dark:text-neutral-500 shrink-0 tabular-nums"
+    >
       <span>{{ index + 1 }}</span>
     </div>
 
@@ -308,11 +310,11 @@ const tagsList = computed(() =>
 const hasMetaChips = computed(() =>
   Boolean(
     formatBadge.value ||
-      hasLinkedVideo.value ||
-      playCountValue.value > 0 ||
-      ratingValue.value > 0 ||
-      moodsList.value.length > 0 ||
-      tagsList.value.length > 0
+    hasLinkedVideo.value ||
+    playCountValue.value > 0 ||
+    ratingValue.value > 0 ||
+    moodsList.value.length > 0 ||
+    tagsList.value.length > 0
   )
 );
 

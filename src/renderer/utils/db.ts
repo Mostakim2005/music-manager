@@ -74,7 +74,7 @@ export class AlgerMusicDexieDB extends Dexie {
 const db = new AlgerMusicDexieDB();
 
 let tracksCacheBytes = 0;
-let createdBlobRecords: string[] = [];
+const createdBlobRecords: string[] = [];
 
 /** Default cache limit in MB (configurable via localStorage 'dexie-cache-limit-mb', default 512MB) */
 function getCacheLimitMB(): number | false {

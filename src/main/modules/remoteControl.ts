@@ -2,11 +2,11 @@ import cors from 'cors';
 import crypto from 'crypto';
 import { ipcMain } from 'electron';
 import express from 'express';
-import { safeEqualStrings } from '../utils/security';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
+import { safeEqualStrings } from '../utils/security';
 import { getStore } from './config';
 
 export interface RemoteControlConfig {
@@ -44,7 +44,9 @@ export function updateRemoteControlPlayState(playing: boolean): void {
   isPlaying = Boolean(playing);
 }
 
-export function normalizeRemoteControlConfig(raw?: Partial<RemoteControlConfig> | null): RemoteControlConfig {
+export function normalizeRemoteControlConfig(
+  raw?: Partial<RemoteControlConfig> | null
+): RemoteControlConfig {
   const token =
     typeof raw?.authToken === 'string' && raw.authToken.trim().length >= 4
       ? raw.authToken.trim()

@@ -1,4 +1,4 @@
-import { ref, type Ref, watch } from 'vue';
+import { type Ref, ref, watch } from 'vue';
 
 const MAX_CACHE_ENTRIES = 24;
 const glowCache = new Map<string, string>();

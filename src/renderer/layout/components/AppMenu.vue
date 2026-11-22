@@ -28,7 +28,11 @@
                 <span
                   v-if="settingsStore.setData.isMenuExpanded"
                   class="app-menu-item-text ml-3"
-                  :style="isChecked(index) ? { color: 'rgb(var(--namida-seed))', fontWeight: 600 } : undefined"
+                  :style="
+                    isChecked(index)
+                      ? { color: 'rgb(var(--namida-seed))', fontWeight: 600 }
+                      : undefined
+                  "
                   >{{ t(item.meta.title) }}</span
                 >
               </router-link>

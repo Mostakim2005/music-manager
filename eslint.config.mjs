@@ -105,6 +105,7 @@ export default [
       'no-undef': 'off',
       'no-unreachable': 'error',
       'no-unsafe-negation': 'off',
+      'no-control-regex': 'off',
       'no-var': 'error',
       'prefer-const': 'error',
       'prefer-rest-params': 'error',
@@ -234,6 +235,17 @@ export default [
         // catches unused variables but not args.
         { varsIgnorePattern: '.*', args: 'none' }
       ]
+    }
+  },
+
+  // Whitelist sanitized markdown v-html in update modals
+  {
+    files: [
+      '**/MobileUpdateModal.vue',
+      '**/UpdateModal.vue'
+    ],
+    rules: {
+      'vue/no-v-html': 'off'
     }
   }
 ];

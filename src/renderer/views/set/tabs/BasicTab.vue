@@ -48,7 +48,9 @@
     >
       <template #action>
         <div class="flex items-center gap-3">
-          <span class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-300 w-24 text-right">
+          <span
+            class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-300 w-24 text-right"
+          >
             {{ pitchBlackLabel }}
           </span>
           <div class="w-40 max-md:w-32">
@@ -64,7 +66,9 @@
     >
       <template #action>
         <div class="flex items-center gap-3">
-          <span class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-300 w-16 text-right">
+          <span
+            class="text-xs font-mono tabular-nums text-gray-500 dark:text-gray-300 w-16 text-right"
+          >
             {{ namidaRadiusMult.toFixed(1) }}x
           </span>
           <div class="w-40 max-md:w-32">

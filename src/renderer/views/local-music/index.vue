@@ -15,7 +15,7 @@
 
           <div class="hero-content relative z-10 page-padding-x pt-6 pb-4">
             <div class="flex items-center gap-5">
-              <MultiArtworkCard
+              <multi-artwork-card
                 :covers="libraryCollageCovers"
                 size="80px"
                 fallback-icon="ri-folder-music-fill"
@@ -28,7 +28,9 @@
                   {{ t('localMusic.title') }}
                 </h1>
                 <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                  {{ t('localMusic.songCount', { count: localMusicStore.visibleMusicList.length }) }}
+                  {{
+                    t('localMusic.songCount', { count: localMusicStore.visibleMusicList.length })
+                  }}
                 </p>
               </div>
             </div>
@@ -173,7 +175,9 @@
         <section class="list-section page-padding-x mt-5">
           <!-- Library View Tabs -->
           <div class="flex items-center justify-between gap-3 flex-wrap mb-4">
-            <div class="inline-flex items-center gap-1 p-1 rounded-full bg-neutral-100 dark:bg-neutral-900">
+            <div
+              class="inline-flex items-center gap-1 p-1 rounded-full bg-neutral-100 dark:bg-neutral-900"
+            >
               <button
                 type="button"
                 class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors"
@@ -219,7 +223,9 @@
               v-if="!localMusicStore.scanning && filteredList.length === 0"
               class="empty-state py-20 text-center"
             >
-              <i class="ri-folder-music-fill text-5xl mb-4 text-neutral-200 dark:text-neutral-800" />
+              <i
+                class="ri-folder-music-fill text-5xl mb-4 text-neutral-200 dark:text-neutral-800"
+              />
               <p class="text-neutral-400">{{ t('localMusic.emptyState') }}</p>
               <button
                 class="mt-6 px-6 py-2 rounded-full bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-all"
@@ -253,7 +259,10 @@
 
           <!-- TAB: FOLDERS BROWSER -->
           <template v-else-if="activeTab === 'folders'">
-            <div v-if="folderGroups.length === 0" class="py-16 text-center text-neutral-400 text-sm">
+            <div
+              v-if="folderGroups.length === 0"
+              class="py-16 text-center text-neutral-400 text-sm"
+            >
               No scanned folders found yet.
             </div>
             <div v-else class="space-y-4">
@@ -270,7 +279,9 @@
                   @click="activeFolderDir = activeFolderDir === group.dir ? '' : group.dir"
                 >
                   <div class="min-w-0 flex-1">
-                    <div class="text-sm font-semibold text-neutral-900 dark:text-white truncate flex items-center gap-1.5">
+                    <div
+                      class="text-sm font-semibold text-neutral-900 dark:text-white truncate flex items-center gap-1.5"
+                    >
                       <i class="ri-folder-music-line text-primary" />
                       {{ group.label }}
                     </div>
@@ -347,7 +358,11 @@
                 class="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 space-y-3"
               >
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <n-input v-model:value="smartDraftName" size="small" placeholder="Playlist Name" />
+                  <n-input
+                    v-model:value="smartDraftName"
+                    size="small"
+                    placeholder="Playlist Name"
+                  />
                   <n-select
                     v-model:value="smartDraftMatchMode"
                     size="small"
@@ -434,7 +449,9 @@
                     </div>
                     <div class="text-xs text-neutral-500">
                       {{ smartMatchedTracks.length }} matched track(s) ·
-                      {{ activeSmartPlaylist.rules.length }} rule(s) ({{ activeSmartPlaylist.matchMode.toUpperCase() }})
+                      {{ activeSmartPlaylist.rules.length }} rule(s) ({{
+                        activeSmartPlaylist.matchMode.toUpperCase()
+                      }})
                     </div>
                   </div>
                   <div class="flex items-center gap-2">
@@ -457,7 +474,10 @@
                   </div>
                 </div>
 
-                <div v-if="smartMatchedTracks.length === 0" class="py-10 text-center text-xs text-neutral-400">
+                <div
+                  v-if="smartMatchedTracks.length === 0"
+                  class="py-10 text-center text-xs text-neutral-400"
+                >
                   No local tracks match this smart playlist's rules yet.
                 </div>
                 <local-track-row
@@ -510,7 +530,10 @@
                 <i class="ri-delete-bin-line" />
               </button>
             </div>
-            <div v-if="localMusicStore.folderPaths.length === 0" class="text-center py-4 text-xs text-neutral-400">
+            <div
+              v-if="localMusicStore.folderPaths.length === 0"
+              class="text-center py-4 text-xs text-neutral-400"
+            >
               {{ t('localMusic.emptyState') }}
             </div>
           </div>
@@ -538,7 +561,10 @@
                 <i class="ri-close-line text-sm" />
               </button>
             </div>
-            <div v-if="localMusicStore.excludedFolders.length === 0" class="text-xs text-neutral-400">
+            <div
+              v-if="localMusicStore.excludedFolders.length === 0"
+              class="text-xs text-neutral-400"
+            >
               None. Click "Exclude Folder" to skip ringtone/sample subfolders on scan.
             </div>
           </div>
@@ -617,7 +643,12 @@
     </n-drawer>
 
     <!-- Track Rating, Mood & Tags Modal -->
-    <n-modal v-model:show="showTagModal" preset="card" title="Rate &amp; Tag Track" style="max-width: 440px">
+    <n-modal
+      v-model:show="showTagModal"
+      preset="card"
+      title="Rate &amp; Tag Track"
+      style="max-width: 440px"
+    >
       <div v-if="taggingEntry" class="space-y-4">
         <div class="text-sm font-medium text-neutral-800 dark:text-neutral-200 truncate">
           {{ taggingEntry.title }} — {{ taggingEntry.artist }}
@@ -628,7 +659,11 @@
         </div>
         <div class="space-y-1">
           <div class="text-xs text-neutral-500">Moods (comma separated)</div>
-          <n-input v-model:value="tagDraftMoods" size="small" placeholder="Chill, Late Night, Focus" />
+          <n-input
+            v-model:value="tagDraftMoods"
+            size="small"
+            placeholder="Chill, Late Night, Focus"
+          />
         </div>
         <div class="space-y-1">
           <div class="text-xs text-neutral-500">Custom Tags (comma separated)</div>
@@ -730,9 +765,9 @@ const smartDraftName = ref('');
 const smartDraftMatchMode = ref<'all' | 'any'>('all');
 const smartDraftSortBy = ref<SmartPlaylistRecord['sortBy']>('recent');
 const smartDraftLimit = ref<number | null>(0);
-const smartDraftRules = ref<Array<{ field: SmartPlaylistField; operator: SmartPlaylistOperator; value: string }>>([
-  { field: 'rating', operator: 'gte', value: '4' }
-]);
+const smartDraftRules = ref<
+  Array<{ field: SmartPlaylistField; operator: SmartPlaylistOperator; value: string }>
+>([{ field: 'rating', operator: 'gte', value: '4' }]);
 
 const smartRuleFieldOptions = [
   { label: 'Rating (0-5)', value: 'rating' },
@@ -930,11 +965,7 @@ function getEntryAnnotation(entry: LocalMusicEntry): SongAnnotationRecord {
 }
 
 function getTrackPlayCount(item: SongResult): number {
-  return (
-    trackPlayCounts.value[String(item.id)] ??
-    trackPlayCounts.value[item.name] ??
-    0
-  );
+  return trackPlayCounts.value[String(item.id)] ?? trackPlayCounts.value[item.name] ?? 0;
 }
 
 function refreshPlayCounts() {
@@ -991,8 +1022,14 @@ async function handleSaveTrackTags() {
     album: entry.album,
     durationSec: entry.duration ? Math.round(entry.duration / 1000) : 0,
     rating: tagDraftRating.value,
-    moods: tagDraftMoods.value.split(',').map((s) => s.trim()).filter(Boolean),
-    tags: tagDraftTags.value.split(',').map((s) => s.trim()).filter(Boolean)
+    moods: tagDraftMoods.value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    tags: tagDraftTags.value
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
   });
   await loadAnnotations();
   showTagModal.value = false;
@@ -1054,7 +1091,10 @@ async function handleSaveSmartPlaylist() {
       field: r.field,
       operator: r.operator,
       value:
-        r.field === 'rating' || r.field === 'minDurationSec' || r.field === 'maxDurationSec' || r.field === 'playCount'
+        r.field === 'rating' ||
+        r.field === 'minDurationSec' ||
+        r.field === 'maxDurationSec' ||
+        r.field === 'playCount'
           ? Number(r.value)
           : r.value
     }));
@@ -1127,7 +1167,9 @@ const folderGroups = computed(() => {
 
 const selectedFolderGroup = computed(() => {
   if (!activeFolderDir.value) return folderGroups.value[0] || null;
-  return folderGroups.value.find((g) => g.dir === activeFolderDir.value) || folderGroups.value[0] || null;
+  return (
+    folderGroups.value.find((g) => g.dir === activeFolderDir.value) || folderGroups.value[0] || null
+  );
 });
 
 const activeSmartPlaylist = computed(
@@ -1136,7 +1178,11 @@ const activeSmartPlaylist = computed(
 
 const smartMatchedTracks = computed(() => {
   if (!activeSmartPlaylist.value) return [];
-  return evaluateSmartPlaylist(annotatedFilteredList.value, activeSmartPlaylist.value, trackPlayCounts.value);
+  return evaluateSmartPlaylist(
+    annotatedFilteredList.value,
+    activeSmartPlaylist.value,
+    trackPlayCounts.value
+  );
 });
 
 const smartMatchedSongResults = computed(() => smartMatchedTracks.value.map(toSongResult));

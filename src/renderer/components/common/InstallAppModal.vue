@@ -75,7 +75,11 @@ onMounted(async () => {
 });
 
 const handleInstall = async (): Promise<void> => {
-  window.open('https://github.com/Mostakim2005/music-manager/releases/latest', '_blank', 'noopener,noreferrer');
+  window.open(
+    'https://github.com/Mostakim2005/music-manager/releases/latest',
+    '_blank',
+    'noopener,noreferrer'
+  );
 };
 </script>
 

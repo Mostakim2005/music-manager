@@ -40,9 +40,10 @@
         class="mb-6 overflow-hidden rounded-2xl bg-neutral-50 dark:bg-neutral-800/50"
       >
         <n-scrollbar style="max-height: 300px">
+          <!-- eslint-disable-next-line vue/no-v-html -->
           <div
-            class="update-body p-5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300"
             v-html="parsedReleaseNotes"
+            class="update-body p-5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300"
           />
         </n-scrollbar>
       </div>
@@ -102,11 +103,11 @@
 
 <script setup lang="ts">
 import { marked } from 'marked';
-import { escapeHtml, sanitizeMarkdownHtml } from '@/utils/sanitizeHtml';
 import { computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useSettingsStore } from '@/store/modules/settings';
+import { escapeHtml, sanitizeMarkdownHtml } from '@/utils/sanitizeHtml';
 
 import {
   APP_UPDATE_STATUS,

@@ -133,11 +133,17 @@ export async function fetchSponsorBlockSegments(
     }
 
     const rawPayload = await response.json();
-    const payload = useHashPrefix
-      ? Array.isArray(rawPayload)
-        ? (rawPayload.find((entry: any) => entry?.videoID === cleanId)?.segments ?? [])
-        : []
-      : rawPayload;
+    let payload = rawPayload;
+    if (useHashPrefix && Array.isArray(rawPayload)) {
+      const match = rawPayload.find((entry: any) => entry?.videoID === cleanId);
+      if (match && Array.isArray(match.segments)) {
+        payload = match.segments;
+      } else if (rawPayload.length > 0 && ('segment' in rawPayload[0] || 'UUID' in rawPayload[0])) {
+        payload = rawPayload;
+      } else {
+        payload = [];
+      }
+    }
 
     if (!Array.isArray(payload)) {
       putCache(cacheKey, []);

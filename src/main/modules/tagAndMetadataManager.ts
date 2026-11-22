@@ -12,9 +12,9 @@ import * as fs from 'fs';
 import * as mm from 'music-metadata';
 import NodeID3 from 'node-id3';
 import * as path from 'path';
-import { isAllowedDeletableMediaExtension } from '../utils/security';
 
 import { generateRomanizedLyricLrc } from '../../shared/transliteration';
+import { isAllowedDeletableMediaExtension } from '../utils/security';
 import { getFfmpegPath } from './youtube';
 
 async function safeRename(
@@ -44,7 +44,7 @@ async function safeReplaceFile(source: string, target: string): Promise<void> {
     try {
       await fs.promises.copyFile(source, target);
       await fs.promises.unlink(source).catch(() => {});
-    } catch (copyErr) {
+    } catch {
       throw renameErr;
     }
   }
@@ -139,7 +139,9 @@ async function writeFfmpegTags(
         if (code === 0) {
           resolve();
         } else {
-          reject(new Error(`FFmpeg tagging failed with exit code ${code}: ${errOut.slice(0, 300)}`));
+          reject(
+            new Error(`FFmpeg tagging failed with exit code ${code}: ${errOut.slice(0, 300)}`)
+          );
         }
       });
     });
@@ -335,7 +337,7 @@ async function fetchFromITunes(title: string, artist?: string): Promise<Metadata
 
     if (items.length === 0) {
       const stripped = title
-        .replace(/\s*[\(\[][^\)\]]*(?:feat|ft|remix|version|mix)[^\)\]]*[\)\]]/gi, '')
+        .replace(/\s*[([][^)\]]*(?:feat|ft|remix|version|mix)[^)\]]*[)\]]/gi, '')
         .trim();
       if (stripped && stripped !== title) {
         const fallbackTerm = [stripped, artist].filter(Boolean).join(' ').trim();
@@ -376,11 +378,11 @@ async function fetchFromMusicBrainz(
 ): Promise<MetadataOnlineResult[]> {
   try {
     const cleanTitle = title
-      .replace(/[+\-!(){}\[\]^"~*?:\\\/]/g, ' ')
+      .replace(/[+\-!(){}[\]^"~*?:\\/]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     const cleanArtist = (artist || '')
-      .replace(/[+\-!(){}\[\]^"~*?:\\\/]/g, ' ')
+      .replace(/[+\-!(){}[\]^"~*?:\\/]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
 

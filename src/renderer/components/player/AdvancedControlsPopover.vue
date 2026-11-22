@@ -84,7 +84,9 @@
             @update:value="selectSpeed"
           />
         </div>
-        <div class="flex items-center justify-between pt-2 text-xs text-gray-500 dark:text-gray-300">
+        <div
+          class="flex items-center justify-between pt-2 text-xs text-gray-500 dark:text-gray-300"
+        >
           <span>Preserve pitch</span>
           <n-switch size="small" v-model:value="preservesPitchEnabled" />
         </div>

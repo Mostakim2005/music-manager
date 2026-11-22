@@ -190,5 +190,4 @@ onMounted(async () => {
     font-size: 14px !important;
   }
 }
-
 </style>

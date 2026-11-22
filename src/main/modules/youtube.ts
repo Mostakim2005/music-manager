@@ -304,6 +304,7 @@ export function ensureProxyServer(): Promise<number> {
       reject(err);
     });
   });
+  return proxyStarting;
 }
 
 /**
@@ -922,7 +923,10 @@ export async function downloadMedia(idOrUrl: string, options: YtDownloadOptions)
   }
 
   const safeFileBase = options.fileBaseName
-    ? options.fileBaseName.replace(/[<>:"/\\|?*% -]/g, '_').replace(/\.\./g, '_').trim()
+    ? options.fileBaseName
+        .replace(/[<>:"/\\|?*% -]/g, '_')
+        .replace(/\.\./g, '_')
+        .trim()
     : '';
   const outTemplate = safeFileBase
     ? path.join(targetDir, `${safeFileBase}.%(ext)s`)

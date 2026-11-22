@@ -1,11 +1,10 @@
-import { app, dialog, ipcMain, protocol, shell } from 'electron';
+import { app, dialog, ipcMain, shell } from 'electron';
 import Store from 'electron-store';
 import * as fs from 'fs';
 import fetch from 'node-fetch';
 import * as path from 'path';
-import { assertSafePublicHttpUrl } from '../utils/security';
-import { Readable } from 'stream';
 
+import { assertSafePublicHttpUrl } from '../utils/security';
 import { getStore } from './config';
 
 const audioCacheStore = new Store({
@@ -22,44 +21,6 @@ function sanitizeFilename(filename: string): string {
     .replace(/[<>:"/\\|?*]/g, '_')
     .replace(/\s+/g, ' ')
     .trim();
-}
-
-function buildLocalFileResponse(
-  filePath: string,
-  total: number,
-  rangeHeader: string | null
-): Response {
-  const range416 = () =>
-    new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${total}` } });
-
-  let start = 0;
-  let end = total - 1;
-  let partial = false;
-
-  if (rangeHeader) {
-    const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
-    if (!m || (!m[1] && !m[2])) return range416();
-    if (m[1]) {
-      start = parseInt(m[1], 10);
-      if (m[2]) end = Math.min(parseInt(m[2], 10), end);
-    } else {
-      start = Math.max(0, total - parseInt(m[2], 10));
-    }
-    if (start > end || start >= total) return range416();
-    partial = true;
-  }
-
-  return new Response(
-    Readable.toWeb(fs.createReadStream(filePath, { start, end })) as ReadableStream,
-    {
-      status: partial ? 206 : 200,
-      headers: {
-        'Content-Length': String(end - start + 1),
-        'Accept-Ranges': 'bytes',
-        ...(partial && { 'Content-Range': `bytes ${start}-${end}/${total}` })
-      }
-    }
-  );
 }
 
 /**
