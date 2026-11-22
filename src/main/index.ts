@@ -100,6 +100,7 @@ import { createMainWindow, initializeWindowManager, setAppQuitting } from './mod
 import { initWindowSizeManager } from './modules/window-size';
 import { initializeFfmpegTools } from './modules/ffmpegTools';
 import { initializeHistoryImporter } from './modules/historyImporter';
+import { initializeAudioAnalysisTools } from './modules/audioAnalysisTools';
 import { initializePartyRelay, stopPartyServer } from './modules/partyRelayServer';
 import { initializeNowPlayingWebhook } from './modules/nowPlayingWebhook';
 import { initializeYoutube } from './modules/youtube';
@@ -142,6 +143,7 @@ function initialize(configStore: any) {
   initializeNowPlayingWebhook();
   initializeHistoryImporter();
   initializePartyRelay();
+  initializeAudioAnalysisTools();
 
   mainWindow = createMainWindow(icon);
 

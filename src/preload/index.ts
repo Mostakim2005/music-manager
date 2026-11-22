@@ -85,7 +85,9 @@ const VALID_INVOKE_CHANNELS = new Set<string>([
   'history:import-json-file',
   'party:start',
   'party:stop',
-  'party:status'
+  'party:status',
+  'audio-analysis:lossless-check',
+  'audio-analysis:rhythm'
 ]);
 
 const VALID_SEND_CHANNELS = new Set<string>([
