@@ -100,6 +100,7 @@ import { createMainWindow, initializeWindowManager, setAppQuitting } from './mod
 import { initWindowSizeManager } from './modules/window-size';
 import { initializeFfmpegTools } from './modules/ffmpegTools';
 import { initializeHistoryImporter } from './modules/historyImporter';
+import { initializePartyRelay, stopPartyServer } from './modules/partyRelayServer';
 import { initializeNowPlayingWebhook } from './modules/nowPlayingWebhook';
 import { initializeYoutube } from './modules/youtube';
 
@@ -140,6 +141,7 @@ function initialize(configStore: any) {
   initializeFfmpegTools();
   initializeNowPlayingWebhook();
   initializeHistoryImporter();
+  initializePartyRelay();
 
   mainWindow = createMainWindow(icon);
 
@@ -275,6 +277,7 @@ if (!isSingleInstance) {
   app.on('before-quit', () => {
     setAppQuitting(true);
     stopErrorReporterHttp();
+    stopPartyServer();
   });
 
   ipcMain.on('restart', () => {
