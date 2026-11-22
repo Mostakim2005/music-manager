@@ -102,6 +102,7 @@
 
 <script setup lang="ts">
 import { marked } from 'marked';
+import { escapeHtml, sanitizeMarkdownHtml } from '@/utils/sanitizeHtml';
 import { computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -149,10 +150,10 @@ const parsedReleaseNotes = computed(() => {
   if (!releaseNotes) return '';
 
   try {
-    return marked.parse(releaseNotes) as string;
+    return sanitizeMarkdownHtml(marked.parse(releaseNotes) as string);
   } catch (error) {
     console.error('Markdown failed to resolve:', error);
-    return releaseNotes;
+    return escapeHtml(releaseNotes);
   }
 });
 

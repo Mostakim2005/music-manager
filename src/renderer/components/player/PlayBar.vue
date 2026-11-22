@@ -75,7 +75,7 @@
         <div class="music-content flex-1 min-w-0 ml-3">
           <div class="music-content-title flex items-center">
             <n-ellipsis class="text-ellipsis" line-clamp="1">
-              <p v-html="playMusic?.name || ''"></p>
+              <p>{{ playMusic?.name || '' }}</p>
             </n-ellipsis>
             <span v-if="playbackRate !== 1.0" class="playback-rate-badge shrink-0">
               {{ playbackRate }}x

@@ -128,8 +128,9 @@ const openReleasePage = () => {
     return;
   }
 
-  if (updateInfo.value.releaseInfo?.html_url) {
-    window.open(updateInfo.value.releaseInfo.html_url);
+  const releaseUrl = updateInfo.value.releaseInfo?.html_url;
+  if (releaseUrl && /^https:\/\//i.test(releaseUrl)) {
+    window.open(releaseUrl, '_blank', 'noopener,noreferrer');
   }
 };
 
@@ -139,8 +140,9 @@ const openManualUpdatePage = async () => {
     return;
   }
 
-  if (updateInfo.value.releaseInfo?.html_url) {
-    window.open(updateInfo.value.releaseInfo.html_url);
+  const releaseUrl = updateInfo.value.releaseInfo?.html_url;
+  if (releaseUrl && /^https:\/\//i.test(releaseUrl)) {
+    window.open(releaseUrl, '_blank', 'noopener,noreferrer');
   }
 };
 

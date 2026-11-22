@@ -77,6 +77,7 @@
 
 <script setup lang="ts">
 import { marked } from 'marked';
+import { escapeHtml, sanitizeMarkdownHtml } from '@/utils/sanitizeHtml';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
@@ -105,10 +106,10 @@ const updateInfo = ref<UpdateResult>({
 const parsedReleaseNotes = computed(() => {
   if (!updateInfo.value.releaseInfo?.body) return '';
   try {
-    return marked.parse(updateInfo.value.releaseInfo.body);
+    return sanitizeMarkdownHtml(marked.parse(updateInfo.value.releaseInfo.body) as string);
   } catch (error) {
     console.error('Error parsing markdown:', error);
-    return updateInfo.value.releaseInfo.body;
+    return escapeHtml(updateInfo.value.releaseInfo.body);
   }
 });
 

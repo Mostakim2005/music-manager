@@ -229,7 +229,7 @@
         >
           <!-- Centered Track Info Header Above Artwork -->
           <div class="music-info music-info--header mb-3">
-            <div class="music-content-name" v-html="playMusic.name"></div>
+            <div class="music-content-name">{{ playMusic.name }}</div>
             <div class="music-content-singer">
               <n-ellipsis
                 class="text-ellipsis"
@@ -450,7 +450,7 @@
                 class="music-info-header"
                 :style="{ textAlign: config.centerLyrics ? 'center' : 'left' }"
               >
-                <div class="music-info-name" v-html="playMusic.name"></div>
+                <div class="music-info-name">{{ playMusic.name }}</div>
                 <div class="music-info-singer">
                   <span
                     v-for="(item, index) in artistList"

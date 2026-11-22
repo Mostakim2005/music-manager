@@ -161,7 +161,11 @@ export const rsaEncrypt = (buffer: string | Uint8Array, publicKey: string): Uint
     if (typeof buffer === 'string') {
       input = buffer;
     } else {
-      input = new TextDecoder().decode(buffer);
+      let latin1 = '';
+      for (let i = 0; i < buffer.length; i++) {
+        latin1 += String.fromCharCode(buffer[i]);
+      }
+      input = latin1;
     }
 
     const encrypted = encrypt.encrypt(input);
@@ -200,7 +204,11 @@ export const rsaDecrypt = (buffer: Uint8Array, privateKey: string): Uint8Array =
       throw new Error('RSA decryption failed');
     }
 
-    return new TextEncoder().encode(decrypted);
+    const out = new Uint8Array(decrypted.length);
+    for (let i = 0; i < decrypted.length; i++) {
+      out[i] = decrypted.charCodeAt(i) & 0xff;
+    }
+    return out;
   } catch (error) {
     console.error('[lxCrypto] RSA decryption failed:', error);
     throw error;

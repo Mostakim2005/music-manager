@@ -20,7 +20,7 @@
             <i class="ri-add-line"></i>
           </div>
         </n-button-group>
-        <div v-html="staticData.playMusic.name"></div>
+        <div>{{ staticData.playMusic.name }}</div>
       </div>
       <div class="play-controls">
         <div class="control-button" @click="handlePrev">

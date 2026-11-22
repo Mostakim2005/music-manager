@@ -14,7 +14,7 @@
       </div>
 
       <div class="song-info" @click="setMusicFull">
-        <div class="song-title" v-html="playMusic?.name || 'Not playing'"></div>
+        <div class="song-title">{{ playMusic?.name || 'Not playing' }}</div>
         <div class="song-artist">
           <span
             v-for="(artists, artistsindex) in artistList"

@@ -31,6 +31,7 @@
           <a
             class="text-green-500"
             target="_blank"
+            rel="noopener noreferrer"
             href="https://github.com/Mostakim2005/music-manager/releases"
             >GitHub</a
           >
@@ -74,7 +75,7 @@ onMounted(async () => {
 });
 
 const handleInstall = async (): Promise<void> => {
-  window.open('https://github.com/Mostakim2005/music-manager/releases/latest', '_blank');
+  window.open('https://github.com/Mostakim2005/music-manager/releases/latest', '_blank', 'noopener,noreferrer');
 };
 </script>
 

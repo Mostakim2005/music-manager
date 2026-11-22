@@ -266,9 +266,14 @@ export class PluginSandboxRunner {
       case 'http-request':
         this.handleHttpRequest(message);
         break;
-      case 'log':
-        console[message.level](`[MusicSource:${this.plugin.name}]`, ...message.args);
+      case 'log': {
+        const level =
+          message.level === 'info' || message.level === 'warn' || message.level === 'error'
+            ? message.level
+            : 'log';
+        console[level](`[MusicSource:${this.plugin.name}]`, ...message.args);
         break;
+      }
       default:
         break;
     }
@@ -286,6 +291,7 @@ export class PluginSandboxRunner {
     request
       .then((response: unknown) => {
         this.pendingHttpCancels.delete(message.requestId);
+        if (this.disposed || !this.worker) return;
         this.postToWorker({
           type: 'http-response',
           requestId: message.requestId,
@@ -294,6 +300,7 @@ export class PluginSandboxRunner {
       })
       .catch((error: unknown) => {
         this.pendingHttpCancels.delete(message.requestId);
+        if (this.disposed || !this.worker) return;
         this.postToWorker({
           type: 'http-response',
           requestId: message.requestId,
@@ -394,7 +401,10 @@ export class PluginSandboxRunner {
     return this.runtimeMeta;
   }
 
+  private disposed = false;
+
   dispose(): void {
+    this.disposed = true;
     for (const cancel of this.pendingHttpCancels.values()) {
       try {
         cancel();
@@ -412,6 +422,7 @@ export class PluginSandboxRunner {
 }
 
 const runnerCache = new Map<string, { fingerprint: string; runner: PluginSandboxRunner }>();
+const inFlightRunners = new Map<string, { fingerprint: string; promise: Promise<PluginSandboxRunner> }>();
 
 export const getPluginSandboxRunner = async (
   plugin: MusicSourcePlugin
@@ -421,12 +432,26 @@ export const getPluginSandboxRunner = async (
   if (cached?.fingerprint === fingerprint) {
     return cached.runner;
   }
+  const pending = inFlightRunners.get(plugin.id);
+  if (pending?.fingerprint === fingerprint) {
+    return pending.promise;
+  }
 
   cached?.runner.dispose();
   const runner = new PluginSandboxRunner(plugin);
-  await runner.initialize();
-  runnerCache.set(plugin.id, { fingerprint, runner });
-  return runner;
+  const initPromise = runner
+    .initialize()
+    .then(() => {
+      runnerCache.set(plugin.id, { fingerprint, runner });
+      return runner;
+    })
+    .finally(() => {
+      if (inFlightRunners.get(plugin.id)?.promise === initPromise) {
+        inFlightRunners.delete(plugin.id);
+      }
+    });
+  inFlightRunners.set(plugin.id, { fingerprint, promise: initPromise });
+  return initPromise;
 };
 
 export const disposePluginSandbox = (pluginId: string): void => {

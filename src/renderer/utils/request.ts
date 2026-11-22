@@ -72,8 +72,8 @@ request.interceptors.response.use(
     return response;
   },
   async (error) => {
-    console.error('error', error);
     const config = error.config as CustomAxiosRequestConfig;
+    console.error('[request] Request failed:', config?.method?.toUpperCase(), config?.url, error?.response?.status || error?.message);
 
     if (!config) {
       return Promise.reject(error);
@@ -86,7 +86,13 @@ request.interceptors.response.use(
       return Promise.reject(error);
     }
 
+    const method = String(config.method || 'get').toUpperCase();
+    const status = error?.response?.status;
+    const isIdempotent = method === 'GET' || method === 'HEAD';
+    const isRetryableStatus = !status || status === 429 || status >= 500;
     if (
+      isIdempotent &&
+      isRetryableStatus &&
       config.retryCount !== undefined &&
       config.retryCount < MAX_RETRIES &&
       !NO_RETRY_URLS.includes(config.url as string) &&

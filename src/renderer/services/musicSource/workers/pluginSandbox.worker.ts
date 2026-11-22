@@ -483,9 +483,16 @@ const loadLxDialect = async (
   let lxSources: LxInitedSources = {};
 
   let settleInited: (() => void) | null = null;
+  let initTimer: ReturnType<typeof setTimeout> | null = null;
   const initedPromise = new Promise<void>((resolve, reject) => {
-    settleInited = resolve;
-    setTimeout(
+    settleInited = () => {
+      if (initTimer) {
+        clearTimeout(initTimer);
+        initTimer = null;
+      }
+      resolve();
+    };
+    initTimer = setTimeout(
       () => reject(new Error('LX script initialization timed out (no inited handshake)')),
       15000
     );
@@ -535,8 +542,11 @@ const loadLxDialect = async (
         sha1: lxCrypto.sha1,
         sha256: lxCrypto.sha256,
         randomBytes: (size: number) => {
-          const bytes = new Uint8Array(size);
-          crypto.getRandomValues(bytes);
+          const safeSize = Math.min(Math.max(0, Math.floor(Number(size) || 0)), 1024 * 1024);
+          const bytes = new Uint8Array(safeSize);
+          for (let offset = 0; offset < safeSize; offset += 65536) {
+            crypto.getRandomValues(bytes.subarray(offset, Math.min(offset + 65536, safeSize)));
+          }
           return toLxBuffer(bytes);
         },
         aesEncrypt: (buffer: any, mode: string, key: any, iv: any) =>
@@ -673,7 +683,7 @@ const installGlobals = () => {
   for (const key of ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource']) {
     try {
       Object.defineProperty(globalValue, key, {
-        configurable: true,
+        configurable: false,
         writable: false,
         value: undefined
       });

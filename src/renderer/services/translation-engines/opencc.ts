@@ -5,12 +5,9 @@ let _converter: any = null;
 
 export async function init(): Promise<void> {
   if (_inited) return;
-  const mod: any = await import('https://cdn.jsdelivr.net/npm/opencc-rust/dist/opencc-rust.mjs');
-  if (!mod?.initOpenccRust || !mod?.getConverter) {
-    throw new Error('opencc-rust module missing expected exports');
-  }
-  await mod.initOpenccRust();
-  _converter = mod.getConverter();
+  // Remote CDN execution is disabled for offline-first and renderer security.
+  // Install a locally bundled OpenCC package to enable offline script conversion.
+  _converter = null;
   _inited = true;
 }
 
