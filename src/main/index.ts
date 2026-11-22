@@ -98,6 +98,7 @@ import { initializeTray, updateTrayMenu } from './modules/tray';
 import { setupUpdateHandlers } from './modules/update';
 import { createMainWindow, initializeWindowManager, setAppQuitting } from './modules/window';
 import { initWindowSizeManager } from './modules/window-size';
+import { initializeFfmpegTools } from './modules/ffmpegTools';
 import { initializeYoutube } from './modules/youtube';
 
 const iconPath = app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources');
@@ -134,6 +135,7 @@ function initialize(configStore: any) {
   initializeLocalMusicScanner();
   initializeTagAndMetadataManager();
   initializeYoutube();
+  initializeFfmpegTools();
 
   mainWindow = createMainWindow(icon);
 

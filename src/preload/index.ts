@@ -77,7 +77,9 @@ const VALID_INVOKE_CHANNELS = new Set<string>([
   'yt:writeLink',
   'yt:resolveDownloadDir',
   'yt:binaryStatus',
-  'yt:updateBinary'
+  'yt:updateBinary',
+  'ffmpeg:extract-range',
+  'ffmpeg:remove-segments'
 ]);
 
 const VALID_SEND_CHANNELS = new Set<string>([
