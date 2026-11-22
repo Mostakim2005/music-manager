@@ -89,10 +89,7 @@ export interface PartyEventHandlers {
   }) => void;
   onChat?: (payload: { rev: number; message: PartyChatMessage }) => void;
   onReaction?: (reaction: PartyReactionEvent) => void;
-  onMember?: (payload: {
-    rev: number;
-    member: PartyRoomStateSnapshot['members'][number];
-  }) => void;
+  onMember?: (payload: { rev: number; member: PartyRoomStateSnapshot['members'][number] }) => void;
   onError?: (error: Event) => void;
 }
 
@@ -149,7 +146,7 @@ export function shouldHardSeek(
   if (!Number.isFinite(localPosSec) || !Number.isFinite(targetPosSec)) {
     return false;
   }
-  const driftMs = Math.abs(localPosSec - targetPosSec) * 1000;
+  const driftMs = Math.round(Math.abs(localPosSec - targetPosSec) * 1000);
   const thresholdMs = isPlaying ? DRIFT_WHILE_PLAYING_MS : DRIFT_WHILE_PAUSED_MS;
   return driftMs > thresholdMs;
 }
@@ -165,7 +162,7 @@ export function reconcilePartyPlayback(
 ): PlaybackReconcileResult {
   const shouldPlay = Boolean(hostState.isPlaying) && !locallyPaused;
   const targetPosSec = computeTargetPlaybackPosition(hostState, nowMs);
-  const driftMs = Math.abs(localPosSec - targetPosSec) * 1000;
+  const driftMs = Math.round(Math.abs(localPosSec - targetPosSec) * 1000);
   const needsSeek = shouldHardSeek(localPosSec, targetPosSec, shouldPlay);
   return {
     targetPosSec,
@@ -207,7 +204,10 @@ export async function resolvePartyTrackFallback<TLocal = unknown>(
   }
 
   if (options?.searchYoutube) {
-    const query = [entry.artist, entry.title].map((s) => s.trim()).filter(Boolean).join(' ');
+    const query = [entry.artist, entry.title]
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(' ');
     if (query) {
       try {
         const candidates = await options.searchYoutube(query);

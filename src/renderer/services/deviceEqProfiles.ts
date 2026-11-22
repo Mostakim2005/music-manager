@@ -1,8 +1,8 @@
 import {
-  audioDspGraph,
-  createDefaultEqBands,
   type AudioDspGraph,
+  audioDspGraph,
   type AudioDspState,
+  createDefaultEqBands,
   type EqBand
 } from './audioDspGraph';
 

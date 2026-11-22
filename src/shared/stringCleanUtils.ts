@@ -7,6 +7,7 @@
  * and whitespace collapsing.
  */
 
+// eslint-disable-next-line no-misleading-character-class
 const COMBINING_MARKS_RE = /[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]+/g;
 const ZERO_WIDTH_RE = /[\u200b-\u200d\u2060\ufeff]+/g;
 const WHITESPACE_RE = /[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g;
@@ -197,8 +198,8 @@ const MATH_ALPHANUM_RANGES: ReadonlyArray<readonly [start: number, end: number, 
  * Common noisy release/video suffixes appended to downloaded track titles.
  */
 const TITLE_NOISE_PATTERNS: ReadonlyArray<RegExp> = [
-  /\s*[\(\[\{]\s*(?:official\s+)?(?:music\s+|lyric\s+|lyrics\s+|audio\s+|hd\s+|4k\s+)?(?:video|audio|mv|m\/v|visualizer|lyrics?|clip|track|stream)\s*[\)\]\}]\s*/gi,
-  /\s*[\(\[\{]\s*(?:hd|hq|4k|uhd|1080p|720p|60fps|hi-?res|lossless|flac|mp3|320\s*kbps|explicit|clean|topic)\s*[\)\]\}]\s*/gi
+  /\s*[([{\s]\s*(?:official\s+)?(?:music\s+|lyric\s+|lyrics\s+|audio\s+|hd\s+|4k\s+)?(?:video|audio|mv|m\/v|visualizer|lyrics?|clip|track|stream)\s*[)\]}\s]\s*/gi,
+  /\s*[([{\s]\s*(?:hd|hq|4k|uhd|1080p|720p|60fps|hi-?res|lossless|flac|mp3|320\s*kbps|explicit|clean|topic)\s*[)\]}\s]\s*/gi
 ];
 
 const TRACK_EXTENSION_RE = /\.(?:mp3|flac|m4a|aac|ogg|opus|wav|wma|alac|aiff|webm|mkv|mp4)$/i;
@@ -358,8 +359,5 @@ export function cleanTrackTitle(input: string): string {
 export function buildSearchKey(input: string): string {
   if (!input) return '';
   const normalized = normalizeString(input).toLowerCase();
-  return normalized
-    .replace(SYMBOLS_RE, ' ')
-    .replace(WHITESPACE_RE, ' ')
-    .trim();
+  return normalized.replace(SYMBOLS_RE, ' ').replace(WHITESPACE_RE, ' ').trim();
 }

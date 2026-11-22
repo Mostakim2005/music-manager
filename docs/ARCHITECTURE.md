@@ -288,6 +288,26 @@ flowchart LR
   - `src/main/modules/playbackStateHub.ts` -> `initializePlaybackStateHub`, `dispatchPlayStateUpdate`, `dispatchCurrentSongUpdate`
   - `src/main/modules/remoteControl.ts` -> `normalizeRemoteControlConfig`, `isRemoteRequestAuthorized`, `resolveRemoteBindHost`
 
+### [SUBSYSTEM: Namida-Core-Backend-Services] | Aliases: lan sync, party relay, ffmpeg tools, multi provider lyrics, history ledger, audio analysis, sqlite store
+
+> **1-Line Summary:** Main and renderer backend architecture porting Namida's core engine: lossless ffmpeg media operations, multi-provider lyric ranking, LAN Listening Party TCP relay with HMAC-SHA256 PIN authentication, day-bucketed Dexie listening ledger, 5-platform history ingestion, pure-TS FFT fake-lossless/rhythm analysis, and WAL-mode SQLite storage.
+
+- **How It Works (Plain English):** High-performance lossless audio clipping and silence detection run in the main process via spawned FFmpeg pipelines without transcode degradation. Multi-provider lyric engine fetches and ranks candidates across LRCLIB, Netease, and QQ Music with instrumental detection. LAN Listening Party broadcasts track state over length-prefixed TCP binary frames with HMAC pairing security and local drift convergence. Pure-TypeScript FFT spectrum analysis measures high-frequency cutoffs to detect fake lossless upconversions and tracks BPM rhythmic energy onsets.
+- **Code Anchors (Grep Targets):**
+  - `src/main/modules/ffmpegTools.ts` -> `losslessAudioClip`, `silenceDetect`, `extractWaveformPeaks`
+  - `src/main/modules/multiProviderLyrics.ts` -> `searchMultiProviderLyrics`, `isLikelyInstrumentalLrc`
+  - `src/main/modules/nowPlayingWebhook.ts` -> `dispatchNowPlayingWebhook`, `configureNowPlayingWebhook`
+  - `src/main/modules/partyRelayServer.ts` -> `startPartyServer`, `stopPartyServer`, `initializePartyRelay`
+  - `src/renderer/services/partyController.ts` -> `reconcilePartyPlayback`, `shouldHardSeek`, `computeTargetPlaybackPosition`
+  - `src/renderer/services/historyLedgerService.ts` -> `recordHistoryEntry`, `getDayBucketSummary`, `pruneHistoryOlderThan`
+  - `src/main/modules/historyImporter.ts` -> `detectHistoryFormat`, `parseHistoryFile`, `initializeHistoryImporter`
+  - `src/main/modules/audioAnalysisTools.ts` -> `detectFakeLossless`, `analyzeRhythm`, `computeFftMagnitudeSpectrum`
+  - `src/main/modules/sqliteStore.ts` -> `SqliteKvStore`, `initializeSqliteStore`
+  - `src/shared/stringCleanUtils.ts` -> `cleanString`, `foldConfusables`, `cleanTrackTitle`
+  - `src/shared/missingTrackMatcher.ts` -> `matchMissingTracks`, `mergeLibraryBackups`
+  - `src/shared/romanizerExtra.ts` -> `romanizeHangul`, `romanizeJapaneseExtra`
+  - `src/renderer/services/deviceEqProfiles.ts` -> `getProfileForDevice`, `saveDeviceProfile`, `bindDeviceEqProfileListener`
+
 ## 4. Verification & Health Checks
 
 ### [VERIFY: Automated-Check-Suite] | Aliases: test commands, build check, typecheck, lint, sweep gate

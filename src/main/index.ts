@@ -68,6 +68,7 @@ protocol.registerSchemesAsPrivileged([
 import type { Language } from '../i18n/main';
 import i18n from '../i18n/main';
 import { loadLyricWindow } from './lyric';
+import { initializeAudioAnalysisTools } from './modules/audioAnalysisTools';
 import { initializeCacheManager } from './modules/cache';
 import { initializeConfig } from './modules/config';
 import { initializeDiscordRpc } from './modules/discordRpc';
@@ -77,8 +78,10 @@ import {
   recordErrorReport,
   stopErrorReporterHttp
 } from './modules/errorReporter';
+import { initializeFfmpegTools } from './modules/ffmpegTools';
 import { initializeFileManager } from './modules/fileManager';
 import { initializeFonts } from './modules/fonts';
+import { initializeHistoryImporter } from './modules/historyImporter';
 import {
   getLocalMediaBaseUrl,
   registerLocalMediaIpc,
@@ -88,7 +91,9 @@ import { initializeLocalMusicScanner } from './modules/localMusicScanner';
 import { registerLocalProtocol } from './modules/localProtocol';
 import { initLxMusicHttp } from './modules/lxMusicHttp';
 import { initializeMpris } from './modules/mpris';
+import { initializeNowPlayingWebhook } from './modules/nowPlayingWebhook';
 import { initializeOtherApi } from './modules/otherApi';
+import { initializePartyRelay, stopPartyServer } from './modules/partyRelayServer';
 import { initializePlaybackStateHub } from './modules/playbackStateHub';
 import { initPluginMediaProxy } from './modules/pluginMediaProxy';
 import { initializeRemoteControl } from './modules/remoteControl';
@@ -98,11 +103,6 @@ import { initializeTray, updateTrayMenu } from './modules/tray';
 import { setupUpdateHandlers } from './modules/update';
 import { createMainWindow, initializeWindowManager, setAppQuitting } from './modules/window';
 import { initWindowSizeManager } from './modules/window-size';
-import { initializeFfmpegTools } from './modules/ffmpegTools';
-import { initializeHistoryImporter } from './modules/historyImporter';
-import { initializeAudioAnalysisTools } from './modules/audioAnalysisTools';
-import { initializePartyRelay, stopPartyServer } from './modules/partyRelayServer';
-import { initializeNowPlayingWebhook } from './modules/nowPlayingWebhook';
 import { initializeYoutube } from './modules/youtube';
 
 const iconPath = app.isPackaged ? process.resourcesPath : join(__dirname, '../../resources');
@@ -209,7 +209,11 @@ if (!isSingleInstance) {
 
     initWindowSizeManager();
 
-    const ALLOWED_PERMISSIONS = new Set(['notifications', 'fullscreen', 'clipboard-sanitized-write']);
+    const ALLOWED_PERMISSIONS = new Set([
+      'notifications',
+      'fullscreen',
+      'clipboard-sanitized-write'
+    ]);
 
     session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
       callback(ALLOWED_PERMISSIONS.has(permission));

@@ -3,6 +3,7 @@
 // filters instrumental tracks, and ranks candidates by metadata + duration match.
 
 import * as crypto from 'crypto';
+
 import { assertSafePublicHttpUrl } from '../utils/security';
 import type { LyricCandidate } from './tagAndMetadataManager';
 
@@ -35,7 +36,7 @@ const LRC_ENHANCED_TIMESTAMP_RE = /<(\d{1,3}):(\d{2})(?:[.,](\d{1,3}))?>/g;
 const LRC_METADATA_TAG_RE =
   /^\s*\[(?:ti|ar|al|au|by|length|offset|re|ve|id|hash|sign|qq|total|tool):[^\]]*\]\s*$/i;
 const INSTRUMENTAL_LINE_RE =
-  /^(?:[\[\(\{\s♪♫♬~*•·\-_=.,!?/\\]*)(?:instrumental(?:\s+(?:only|version|track|mix|break))?|pure\s+music|music\s+only|no\s+lyrics|karaoke\s+only)(?:[\]\)\}\s♪♫♬~*•·\-_=.,!?/\\]*)$/i;
+  /^(?:[([{\s♪♫♬~*•·\-_=.,!?/\\]*)(?:instrumental(?:\s+(?:only|version|track|mix|break))?|pure\s+music|music\s+only|no\s+lyrics|karaoke\s+only)(?:[)\]}\s♪♫♬~*•·\-_=.,!?/\\]*)$/i;
 const SYMBOLS_ONLY_RE = /^[\s♪♫♬~*•·\-_=.,!?/\\()[\]{}|]+$/;
 
 /**
@@ -94,9 +95,7 @@ export function computeLrcFingerprint(lrcText: string): string {
   const body = stripLrcFormatting(lrcText);
   if (!body) return '';
 
-  const normalized = body
-    .toLowerCase()
-    .replace(/[\p{P}\p{S}\s]+/gu, '');
+  const normalized = body.toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '');
 
   if (!normalized) return '';
   return crypto.createHash('sha256').update(normalized, 'utf8').digest('hex');
@@ -140,7 +139,10 @@ function normalizeMetadataText(value: string | undefined): string {
   if (!value || typeof value !== 'string') return '';
   return value
     .toLowerCase()
-    .replace(/\s*[\(\[][^\)\]]*(?:feat|ft|remaster|official|video|audio|lyrics|hd|hq)[^\)\]]*[\)\]]/gi, '')
+    .replace(
+      /\s*[([][^)\]]*(?:feat|ft|remaster|official|video|audio|lyrics|hd|hq)[^)\]]*[)\]]/gi,
+      ''
+    )
     .replace(/[\p{P}\p{S}]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -261,7 +263,9 @@ function safeDecodeBase64Utf8(raw: unknown): string {
     return '';
   }
   try {
-    const decoded = Buffer.from(compact, 'base64').toString('utf8').replace(/^\uFEFF/, '');
+    const decoded = Buffer.from(compact, 'base64')
+      .toString('utf8')
+      .replace(/^\uFEFF/, '');
     if (decoded.includes('\0')) {
       return '';
     }
@@ -379,7 +383,9 @@ export async function fetchKuGouLyrics(
   }
 }
 
-async function fetchLrclibLyrics(query: LyricsSearchQuery): Promise<Array<LyricCandidate & { instrumental?: boolean }>> {
+async function fetchLrclibLyrics(
+  query: LyricsSearchQuery
+): Promise<Array<LyricCandidate & { instrumental?: boolean }>> {
   if (!query.title || !query.title.trim()) {
     return [];
   }
@@ -393,7 +399,8 @@ async function fetchLrclibLyrics(query: LyricsSearchQuery): Promise<Array<LyricC
     }
 
     return rawList.map((item) => {
-      const duration = typeof item.duration === 'number' && item.duration > 0 ? item.duration : undefined;
+      const duration =
+        typeof item.duration === 'number' && item.duration > 0 ? item.duration : undefined;
       const syncedLyrics = typeof item.syncedLyrics === 'string' ? item.syncedLyrics : '';
       const plainLyrics = typeof item.plainLyrics === 'string' ? item.plainLyrics : '';
       const bounds = lrcTimeBounds(syncedLyrics);

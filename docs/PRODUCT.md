@@ -197,6 +197,45 @@
   - `src/renderer/components/namida/CommandPalette.vue` -> `openPalette`, `executeItem`
   - `src/renderer/components/player/DiagnosticsModal.vue` -> `signalPath`, `refreshSignalPath`
 
+### [FEATURE: Namida-Core-Backend-Phase-A] | Aliases: string clean utils, missing track matcher, ffmpeg clip trim, multi-provider lyrics, per-device autoeq, now playing webhook, hangul romanizer
+
+> **1-Line Summary:** Namida-ported text normalization, non-destructive backup merge/missing track fuzzy resolution, lossless ffmpeg clip/trim with silence detection, multi-provider lyric ranking, per-device AutoEQ profile switching, now-playing webhooks, and Hangul/Kana romanization.
+
+- **User Intention (Non-Negotiable):** Robust library import/export resolution with fuzzy string matchers, high-speed audio editing/trimming without re-encoding, multi-source fallback lyrics with instrumental detection, and seamless audio output profile adaptation per playback device.
+- **Visual / UI Behavior:** Real-time lyric fetching across multiple providers with fallback badge cues, device-aware AutoEQ preset auto-switching upon audio device change, and lossless clip exports.
+- **Code Anchors (Grep Targets):**
+  - `src/shared/stringCleanUtils.ts` -> `cleanString`, `foldConfusables`, `cleanTrackTitle`, `cleanArtistName`
+  - `src/shared/missingTrackMatcher.ts` -> `matchMissingTracks`, `mergeLibraryBackups`
+  - `src/main/modules/ffmpegTools.ts` -> `losslessAudioClip`, `silenceDetect`, `extractWaveformPeaks`
+  - `src/main/modules/multiProviderLyrics.ts` -> `searchMultiProviderLyrics`, `isLikelyInstrumentalLrc`
+  - `src/renderer/services/deviceEqProfiles.ts` -> `getProfileForDevice`, `saveDeviceProfile`, `bindDeviceEqProfileListener`
+  - `src/main/modules/nowPlayingWebhook.ts` -> `dispatchNowPlayingWebhook`, `configureNowPlayingWebhook`
+  - `src/shared/romanizerExtra.ts` -> `romanizeHangul`, `romanizeJapaneseExtra`
+
+### [FEATURE: Namida-Core-Backend-Phase-B] | Aliases: day-bucketed history ledger, 5-platform history importer, lan listening party, p2p sync, hmac pin pairing
+
+> **1-Line Summary:** Day-bucketed Dexie listening history with analytics, 5-platform external history ingestion (Spotify, Last.fm, Apple Music, YouTube Music, ListenBrainz), and low-latency LAN listening party with HMAC-SHA256 PIN authentication and drift convergence.
+
+- **User Intention (Non-Negotiable):** Persistent granular daily play logs, seamless migration of play histories from major streaming platforms, and synchronized local-network multi-room listening without cloud dependencies.
+- **Visual / UI Behavior:** Detailed date-grouped playback timeline, single-dialog multi-format history import with preview, and LAN Listening Party broadcast/join interface with automatic firewall configuration.
+- **Code Anchors (Grep Targets):**
+  - `src/renderer/services/historyLedgerService.ts` -> `recordHistoryEntry`, `getDayBucketSummary`, `pruneHistoryOlderThan`
+  - `src/main/modules/historyImporter.ts` -> `detectHistoryFormat`, `parseHistoryFile`, `initializeHistoryImporter`
+  - `src/main/modules/partyRelayServer.ts` -> `startPartyServer`, `stopPartyServer`, `initializePartyRelay`
+  - `src/renderer/services/partyController.ts` -> `reconcilePartyPlayback`, `shouldHardSeek`, `computeTargetPlaybackPosition`
+  - `src/main/modules/lanSync/protocol.ts` -> `encodeFrame`, `decodeFrames`, `computeHmacProof`
+  - `src/main/modules/windowsFirewall.ts` -> `addFirewallRule`, `removeFirewallRule`
+
+### [FEATURE: Namida-Core-Backend-Phase-C] | Aliases: pure-ts fft, fake lossless detector, rhythm analyzer, wal sqlite store
+
+> **1-Line Summary:** Pure-TypeScript FFT spectral analysis for fake-lossless/upscale detection, rhythm/BPM energy onset estimation, and resilient WAL-mode SQLite key-value store abstraction.
+
+- **User Intention (Non-Negotiable):** In-app audio quality auditing without native binary dependencies, automatic tempo/rhythm detection for local tracks, and high-performance persistent cache storage.
+- **Visual / UI Behavior:** Audio quality indicator flagging cutoff frequencies (>20 kHz vs <16 kHz MP3 transcode detection) and track BPM metadata tagging.
+- **Code Anchors (Grep Targets):**
+  - `src/main/modules/audioAnalysisTools.ts` -> `detectFakeLossless`, `analyzeRhythm`, `computeFftMagnitudeSpectrum`
+  - `src/main/modules/sqliteStore.ts` -> `SqliteKvStore`, `initializeSqliteStore`
+
 ## 3. Planned Features & App-Merge Wishlist
 
 ### [WISHLIST: Cloud-Built-Releases] | Aliases: github actions, cloud build, releases, tag build, portable and installer

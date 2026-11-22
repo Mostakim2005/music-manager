@@ -6,6 +6,7 @@ import { spawn } from 'child_process';
 import { ipcMain } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
+
 import { isAllowedMediaExtension } from '../utils/security';
 import { getFfmpegPath } from './youtube';
 
@@ -217,7 +218,12 @@ export async function extractAudioRange(
   const cleanInput = validateMediaFilePath(inputPath, 'inputPath');
   const cleanOutput = validateMediaFilePath(outputPath, 'outputPath');
 
-  if (!Number.isFinite(startSec) || !Number.isFinite(endSec) || startSec < 0 || endSec <= startSec) {
+  if (
+    !Number.isFinite(startSec) ||
+    !Number.isFinite(endSec) ||
+    startSec < 0 ||
+    endSec <= startSec
+  ) {
     throw new Error(`Invalid audio range: startSec=${startSec}, endSec=${endSec}`);
   }
   if (!fs.existsSync(cleanInput)) {
@@ -447,7 +453,10 @@ export async function preserveFileTimestamps(
 export function initializeFfmpegTools(): void {
   ipcMain.handle(
     'ffmpeg:extract-range',
-    async (_, params: ExtractRangeParams): Promise<{ ok: boolean; outputPath?: string; error?: string }> => {
+    async (
+      _,
+      params: ExtractRangeParams
+    ): Promise<{ ok: boolean; outputPath?: string; error?: string }> => {
       try {
         if (!params || typeof params !== 'object') {
           return { ok: false, error: 'Missing extract-range parameters' };
