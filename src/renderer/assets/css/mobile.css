@@ -7,7 +7,7 @@
   min-width: 70vw !important;
   max-width: 90vw !important;
   padding: 0 !important;
-  z-index: 99999999999 !important;
+  z-index: var(--z-toast, 100000) !important;
 }
 
 .mobile .n-message-wrapper {

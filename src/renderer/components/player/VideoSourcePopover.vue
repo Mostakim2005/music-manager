@@ -13,7 +13,7 @@
       <!-- Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
         <div class="flex items-center gap-2">
-          <span class="text-xl">🎬</span>
+          <i class="ri-film-line text-xl text-white/90" aria-hidden="true"></i>
           <h2 id="video-popover-title" class="text-base font-semibold tracking-tight text-white">
             Video Source & Media
           </h2>
@@ -69,7 +69,7 @@
                 alt="Track art"
                 class="w-full h-full object-cover"
               />
-              <span v-else class="text-2xl">🎵</span>
+              <i v-else class="ri-music-2-line text-2xl text-white/60" aria-hidden="true"></i>
             </div>
             <div class="flex-1 min-w-0">
               <div class="font-medium text-white truncate">{{ song?.name || 'No track' }}</div>
@@ -267,7 +267,7 @@
               </button>
             </div>
             <p v-if="extractedIdFromPaste" class="text-xs text-emerald-400 mt-1 font-mono">
-              ✓ Valid YouTube ID: {{ extractedIdFromPaste }}
+              <i class="ri-check-line mr-1" aria-hidden="true"></i>Valid YouTube ID: {{ extractedIdFromPaste }}
             </p>
           </div>
 

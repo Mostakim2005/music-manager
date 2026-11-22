@@ -191,7 +191,4 @@ onMounted(async () => {
   }
 }
 
-.html:has(.mobile) {
-  font-size: 14px;
-}
 </style>

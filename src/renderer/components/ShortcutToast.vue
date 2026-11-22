@@ -1,6 +1,6 @@
 <template>
   <transition name="shortcut-toast">
-    <div v-if="visible" class="shortcut-toast" :class="`shortcut-toast-${position}`">
+    <div v-if="visible" role="status" aria-live="polite" aria-atomic="true" class="shortcut-toast" :class="`shortcut-toast-${position}`">
       <div class="shortcut-toast-content">
         <div v-if="showIcon" class="shortcut-toast-icon">
           <i :class="icon"></i>

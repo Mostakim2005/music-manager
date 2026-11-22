@@ -16,7 +16,7 @@
 }
 
 .n-image img {
-  background-color: #111111;
+  background-color: var(--namida-surface-card, transparent);
   width: 100%;
 }
 
@@ -114,7 +114,7 @@
   }
 }
 
-:root[class='dark'] {
+:root.dark {
   --text-color: #ffffffdd;
 }
 

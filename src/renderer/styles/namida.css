@@ -293,14 +293,32 @@ input[type='range'].namida-range:focus-visible {
   }
 }
 
+:root {
+  --z-sticky: 10;
+  --z-player-bar: 100;
+  --z-drawer: 200;
+  --z-fullscreen-player: 300;
+  --z-popover: 400;
+  --z-modal: 500;
+  --z-toast: 600;
+}
+
+:where(button, a, [tabindex], input, select, textarea):focus-visible {
+  outline: 2px solid rgb(var(--namida-seed, 16 185 129));
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --namida-theme-transition: none;
   }
 
-  .namida-frosted-panel,
-  .namida-lyric-line,
-  .namida-karaoke-word {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

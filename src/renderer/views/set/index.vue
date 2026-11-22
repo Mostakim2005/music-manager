@@ -23,11 +23,14 @@
       </div>
 
       <n-scrollbar x-scrollable class="w-full">
-        <div class="flex items-center pl-2 pb-2 whitespace-nowrap">
-          <div
+        <div role="tablist" class="flex items-center pl-2 pb-2 whitespace-nowrap">
+          <button
             v-for="section in navSections"
             :key="section.id"
-            class="py-1.5 px-4 mr-3 inline-block rounded-full cursor-pointer transition-all duration-300 text-sm font-medium select-none"
+            type="button"
+            role="tab"
+            :aria-selected="currentSection === section.id"
+            class="py-1.5 px-4 mr-3 inline-block rounded-full cursor-pointer transition-all duration-300 text-sm font-medium select-none border-0"
             :class="
               currentSection === section.id
                 ? 'bg-primary text-white shadow-lg shadow-primary/25 scale-105'
@@ -36,7 +39,7 @@
             @click="currentSection = section.id"
           >
             {{ section.title }}
-          </div>
+          </button>
         </div>
       </n-scrollbar>
     </div>

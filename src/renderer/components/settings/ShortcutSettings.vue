@@ -957,106 +957,106 @@ onUnmounted(() => {
   box-shadow: none;
 }
 
-:deep(.dark) .shortcut-panel__summary {
+:global(.dark) .shortcut-panel__summary {
   color: #f9fafb;
 }
 
-:deep(.dark) .shortcut-panel__tips {
+:global(.dark) .shortcut-panel__tips {
   color: #9ca3af;
 }
 
-:deep(.dark) .shortcut-modal .n-card {
+:global(.dark) .shortcut-modal .n-card {
   background: #0f172a;
 }
 
-:deep(.dark) .shortcut-modal .n-card-header {
+:global(.dark) .shortcut-modal .n-card-header {
   border-bottom-color: #334155;
 }
 
-:deep(.dark) .shortcut-modal .n-card-header .n-card-header__main {
+:global(.dark) .shortcut-modal .n-card-header .n-card-header__main {
   color: #f8fafc;
 }
 
-:deep(.dark) .shortcut-modal .n-card__content {
+:global(.dark) .shortcut-modal .n-card__content {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.95), rgba(15, 23, 42, 0.9));
 }
 
-:deep(.dark) .shortcut-panel__header {
+:global(.dark) .shortcut-panel__header {
   border-color: #334155;
   background:
     linear-gradient(160deg, rgba(15, 23, 42, 0.96), rgba(15, 23, 42, 0.88)),
     radial-gradient(circle at top right, rgba(16, 185, 129, 0.24), transparent 45%);
 }
 
-:deep(.dark) .shortcut-panel__content {
+:global(.dark) .shortcut-panel__content {
   border-color: #334155;
   background: #0b1221;
 }
 
-:deep(.dark) .shortcut-section {
+:global(.dark) .shortcut-section {
   border-color: #334155;
   background: linear-gradient(180deg, #111827, #0f172a);
 }
 
-:deep(.dark) .shortcut-section__title {
+:global(.dark) .shortcut-section__title {
   color: #cbd5e1;
   background: linear-gradient(90deg, rgba(51, 65, 85, 0.75), rgba(30, 41, 59, 0.68));
   border-bottom-color: #334155;
 }
 
-:deep(.dark) .shortcut-row {
+:global(.dark) .shortcut-row {
   border-bottom-color: #334155;
 }
 
-:deep(.dark) .shortcut-row--error {
+:global(.dark) .shortcut-row--error {
   background: linear-gradient(90deg, rgba(127, 29, 29, 0.28), rgba(154, 52, 18, 0.2));
 }
 
-:deep(.dark) .shortcut-row__name,
-:deep(.dark) .shortcut-recorder__value {
+:global(.dark) .shortcut-row__name,
+:global(.dark) .shortcut-recorder__value {
   color: #f9fafb;
 }
 
-:deep(.dark) .shortcut-row__desc,
-:deep(.dark) .shortcut-recorder__hint {
+:global(.dark) .shortcut-row__desc,
+:global(.dark) .shortcut-recorder__hint {
   color: #9ca3af;
 }
 
-:deep(.dark) .shortcut-recorder {
+:global(.dark) .shortcut-recorder {
   border-color: #4b5563;
   background: #0f172a;
   box-shadow: inset 0 1px 0 rgba(148, 163, 184, 0.07);
 }
 
-:deep(.dark) .shortcut-panel__footer {
+:global(.dark) .shortcut-panel__footer {
   border-top-color: #334155;
 }
 
-:deep(.dark) .toolbar-btn--neutral.n-button {
+:global(.dark) .toolbar-btn--neutral.n-button {
   color: #e2e8f0;
   background: #334155;
 }
 
-:deep(.dark) .toolbar-btn--neutral.n-button:hover {
+:global(.dark) .toolbar-btn--neutral.n-button:hover {
   background: #475569;
 }
 
-:deep(.dark) .footer-btn--cancel.n-button {
+:global(.dark) .footer-btn--cancel.n-button {
   color: #e2e8f0;
   background: #334155;
 }
 
-:deep(.dark) .footer-btn--cancel.n-button:hover {
+:global(.dark) .footer-btn--cancel.n-button:hover {
   background: #475569;
 }
 
-:deep(.dark) .shortcut-count-tag {
+:global(.dark) .shortcut-count-tag {
   background: rgba(16, 185, 129, 0.14);
   color: #6ee7b7;
   border-color: rgba(16, 185, 129, 0.36);
 }
 
-:deep(.dark) .footer-btn--primary.n-button.n-button--disabled {
+:global(.dark) .footer-btn--primary.n-button.n-button--disabled {
   color: #cbd5e1;
   background: #475569;
 }

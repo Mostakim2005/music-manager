@@ -8,7 +8,6 @@ body {
 }
 .n-popover {
   border-radius: 0.5rem !important;
-  overflow: hidden !important;
 }
 .n-popover:has(.transparent-popover) {
   background-color: transparent !important;

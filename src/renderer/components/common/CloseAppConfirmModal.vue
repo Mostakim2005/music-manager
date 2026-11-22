@@ -10,15 +10,21 @@
     >
       <div
         v-if="show"
+        role="dialog"
+        aria-modal="true"
+        tabindex="-1"
         class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40 backdrop-blur-sm"
         @click.self="show = false"
+        @keydown.esc="show = false"
       >
         <div
           class="relative w-[360px] transform overflow-hidden rounded-2xl bg-white p-6 shadow-2xl transition-all dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800"
         >
           <!-- Close Icon -->
           <button
-            class="absolute top-4 right-4 p-1 rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 transition-colors focus:outline-none"
+            type="button"
+            aria-label="Close dialog"
+            class="absolute top-4 right-4 p-1 rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 dark:hover:bg-neutral-800 dark:hover:text-neutral-200 transition-colors"
             @click="show = false"
           >
             <i class="ri-close-line text-xl leading-none"></i>
