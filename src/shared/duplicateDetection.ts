@@ -65,6 +65,7 @@ export function findFingerprintDuplicatePairs(
       const [keep, drop] = pickSurvivor(a, b);
       pairs.push({ keepId: keep.id, dropId: drop.id, score });
       consumed.add(drop.id);
+      if (drop.id === a.id) break;
     }
   }
 

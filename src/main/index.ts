@@ -48,8 +48,8 @@ protocol.registerSchemesAsPrivileged([
       secure: true,
       supportFetchAPI: true,
       stream: true,
-      bypassCSP: true,
-      corsEnabled: true
+      bypassCSP: false,
+      corsEnabled: false
     }
   },
   {
@@ -199,16 +199,14 @@ if (!isSingleInstance) {
 
     initWindowSizeManager();
 
+    const ALLOWED_PERMISSIONS = new Set(['notifications', 'fullscreen', 'clipboard-sanitized-write']);
+
     session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
-      if (permission === ('media' as any) || permission === ('audioCapture' as any)) {
-        callback(false);
-        return;
-      }
-      callback(true);
+      callback(ALLOWED_PERMISSIONS.has(permission));
     });
 
-    session.defaultSession.setPermissionCheckHandler(() => {
-      return true;
+    session.defaultSession.setPermissionCheckHandler((_webContents, permission) => {
+      return ALLOWED_PERMISSIONS.has(permission);
     });
 
     const store = initializeConfig();
@@ -224,7 +222,11 @@ if (!isSingleInstance) {
     initialize(store);
 
     app.on('activate', () => {
-      if (mainWindow === null) initialize(store);
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        mainWindow = createMainWindow(icon);
+      } else {
+        mainWindow.show();
+      }
     });
   });
 

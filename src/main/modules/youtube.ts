@@ -191,14 +191,26 @@ export async function updateYtDlpBinary(): Promise<{
 /**
  * Starts the local HTTP proxy/muxing server on 127.0.0.1 (ephemeral port).
  */
+let proxyStarting: Promise<number> | null = null;
+
 export function ensureProxyServer(): Promise<number> {
   if (proxyServer && proxyServerPort > 0) {
     return Promise.resolve(proxyServerPort);
   }
+  if (proxyStarting) {
+    return proxyStarting;
+  }
 
-  return new Promise((resolve, reject) => {
+  proxyStarting = new Promise((resolve, reject) => {
     proxyServer = http.createServer((req: IncomingMessage, res: ServerResponse) => {
-      const reqUrl = new URL(req.url || '', `http://127.0.0.1:${proxyServerPort}`);
+      let reqUrl: URL;
+      try {
+        reqUrl = new URL(req.url || '', `http://127.0.0.1:${proxyServerPort}`);
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'text/plain' });
+        res.end('Bad Request');
+        return;
+      }
       if (reqUrl.pathname !== '/stream') {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('Not Found');
@@ -251,7 +263,7 @@ export function ensureProxyServer(): Promise<number> {
       ];
 
       const ff = spawn(ffmpegPath, ffmpegArgs, {
-        stdio: ['ignore', 'pipe', 'pipe'],
+        stdio: ['ignore', 'pipe', 'ignore'],
         windowsHide: true
       });
 
@@ -699,9 +711,13 @@ export function resolveDownloadDir(contextFilePath?: string): string {
   let targetDir = '';
   if (contextFilePath && typeof contextFilePath === 'string') {
     try {
-      const dir = path.dirname(contextFilePath);
-      if (fs.existsSync(dir)) {
-        targetDir = dir;
+      if (fs.existsSync(contextFilePath) && fs.statSync(contextFilePath).isDirectory()) {
+        targetDir = contextFilePath;
+      } else {
+        const dir = path.dirname(contextFilePath);
+        if (fs.existsSync(dir)) {
+          targetDir = dir;
+        }
       }
     } catch {
       // ignore
@@ -905,8 +921,11 @@ export async function downloadMedia(idOrUrl: string, options: YtDownloadOptions)
     throw new Error(`yt-dlp binary not found at ${ytDlpPath}`);
   }
 
-  const outTemplate = options.fileBaseName
-    ? path.join(targetDir, `${options.fileBaseName}.%(ext)s`)
+  const safeFileBase = options.fileBaseName
+    ? options.fileBaseName.replace(/[<>:"/\\|?*% -]/g, '_').replace(/\.\./g, '_').trim()
+    : '';
+  const outTemplate = safeFileBase
+    ? path.join(targetDir, `${safeFileBase}.%(ext)s`)
     : path.join(targetDir, '%(title)s.%(ext)s');
 
   const args = [
@@ -921,6 +940,9 @@ export async function downloadMedia(idOrUrl: string, options: YtDownloadOptions)
     'youtube:player_client=all'
   ];
 
+  if (options.formatId && !/^[a-zA-Z0-9._+-]{1,32}$/.test(options.formatId)) {
+    throw new Error(`Invalid formatId: ${options.formatId}`);
+  }
   if (options.kind === 'video') {
     if (options.formatId) {
       // Exact variant picked in the qualities list (per-height, per-codec).

@@ -12,6 +12,7 @@ import * as fs from 'fs';
 import * as mm from 'music-metadata';
 import NodeID3 from 'node-id3';
 import * as path from 'path';
+import { isAllowedDeletableMediaExtension } from '../utils/security';
 
 import { generateRomanizedLyricLrc } from '../../shared/transliteration';
 import { getFfmpegPath } from './youtube';
@@ -487,8 +488,15 @@ export function initializeTagAndMetadataManager(): void {
   // Remove a single downloaded/local variant file from disk.
   ipcMain.handle('library:delete-variant-file', async (_, filePath: string) => {
     try {
-      if (!filePath || !fs.existsSync(filePath)) {
+      if (!filePath || !path.isAbsolute(filePath) || !isAllowedDeletableMediaExtension(filePath)) {
+        return { ok: false, error: 'Refused to delete non-media or relative file path' };
+      }
+      if (!fs.existsSync(filePath)) {
         return { ok: true, deleted: false };
+      }
+      const stat = await fs.promises.lstat(filePath);
+      if (!stat.isFile() || stat.isSymbolicLink()) {
+        return { ok: false, error: 'Target is not a regular file' };
       }
       await fs.promises.unlink(filePath);
       return { ok: true, deleted: true };
@@ -730,7 +738,8 @@ export function initializeTagAndMetadataManager(): void {
         }
 
         if (payload.saveSidecarLrc !== false && payload.lyrics?.trim()) {
-          const sidecarLrcPath = filePath.replace(/\.[^.]+$/, '.lrc');
+          const parsedPath = path.parse(filePath);
+          const sidecarLrcPath = path.join(parsedPath.dir, `${parsedPath.name}.lrc`);
           await fs.promises.writeFile(sidecarLrcPath, payload.lyrics.trim(), 'utf8');
         }
 
@@ -878,7 +887,8 @@ export function initializeTagAndMetadataManager(): void {
         }
 
         if (saveSidecar) {
-          const sidecarLrcPath = filePath.replace(/\.[^.]+$/, '.lrc');
+          const parsedPath = path.parse(filePath);
+          const sidecarLrcPath = path.join(parsedPath.dir, `${parsedPath.name}.lrc`);
           await fs.promises.writeFile(sidecarLrcPath, trimmed, 'utf8');
         }
 

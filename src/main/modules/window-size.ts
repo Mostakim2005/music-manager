@@ -522,10 +522,13 @@ class WindowSizeManager {
     removeHandlerSafely('get-system-scale-factor');
 
     ipcMain.on('set-content-zoom', (event, zoomFactor) => {
+      const parsed = Number(zoomFactor);
+      if (!Number.isFinite(parsed)) return;
+      const clamped = Math.min(3.0, Math.max(0.5, parsed));
       const win = BrowserWindow.fromWebContents(event.sender);
       if (win && !win.isDestroyed()) {
-        win.webContents.setZoomFactor(zoomFactor);
-        this.store.set('set.contentZoomFactor', zoomFactor);
+        win.webContents.setZoomFactor(clamped);
+        this.store.set('set.contentZoomFactor', clamped);
       }
     });
 

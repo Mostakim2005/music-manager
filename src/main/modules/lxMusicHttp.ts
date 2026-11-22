@@ -2,6 +2,7 @@
  */
 
 import { ipcMain } from 'electron';
+import { assertSafePublicHttpUrl } from '../utils/security';
 import fetch, { type RequestInit } from 'node-fetch';
 
 interface LxHttpRequest {
@@ -63,6 +64,7 @@ export const initLxMusicHttp = () => {
       let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
       try {
+        await assertSafePublicHttpUrl(url);
         console.log(`[LxMusicHttp] Request: ${options.method || 'GET'} ${url}`);
 
         const method = String(options.method || 'GET').toUpperCase();
@@ -110,9 +112,6 @@ export const initLxMusicHttp = () => {
         }, timeout);
 
         const response = await fetch(url, fetchOptions);
-        clearTimeout(timeoutId);
-        timeoutId = null;
-
         console.log(`[LxMusicHttp] Response: ${response.status} ${url}`);
 
         const rawBody = await response.text();

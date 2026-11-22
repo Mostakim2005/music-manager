@@ -525,8 +525,8 @@ class DiskCacheManager {
     return `${songId}_${safeSource}`;
   }
 
-  private buildLyricKey(songId: number): string {
-    return String(songId);
+  private buildLyricKey(songId: number | string): string {
+    return String(songId).replace(/[^a-zA-Z0-9_-]/g, '_');
   }
 
   private buildUrlHash(url: string): string {

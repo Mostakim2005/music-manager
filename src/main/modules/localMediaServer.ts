@@ -12,6 +12,7 @@ import { createReadStream, promises as fs } from 'fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'http';
 import { extname } from 'path';
 import { Readable } from 'stream';
+import { assertSafePublicHttpUrl, isAllowedMediaExtension } from '../utils/security';
 
 const MIME_TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
@@ -63,7 +64,19 @@ async function proxyRemoteMedia(
       upstreamHeaders.Range = req.headers.range;
     }
 
-    const upstream = await fetch(target, { headers: upstreamHeaders, redirect: 'follow' });
+    await assertSafePublicHttpUrl(target);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
+    let upstream: Response;
+    try {
+      upstream = await fetch(target, {
+        headers: upstreamHeaders,
+        redirect: 'follow',
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
     const responseHeaders: Record<string, string> = {
       ...corsHeaders,
       'Content-Type': upstream.headers.get('content-type') || 'application/octet-stream',
@@ -106,8 +119,15 @@ export function startLocalMediaServer(): Promise<number> {
 
   starting = new Promise<number>((resolve, reject) => {
     server = createServer(async (req, res) => {
+      const reqOrigin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+      const allowedOrigin =
+        reqOrigin.startsWith('http://127.0.0.1:') ||
+        reqOrigin.startsWith('http://localhost:') ||
+        reqOrigin === 'null'
+          ? reqOrigin
+          : '';
       const corsHeaders: Record<string, string> = {
-        'Access-Control-Allow-Origin': '*',
+        ...(allowedOrigin ? { 'Access-Control-Allow-Origin': allowedOrigin } : {}),
         'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
         'Access-Control-Allow-Headers': 'Range, Content-Type',
         'Access-Control-Expose-Headers': 'Content-Range, Content-Length, Accept-Ranges'
@@ -142,6 +162,12 @@ export function startLocalMediaServer(): Promise<number> {
       if (pathname !== '/media' || !filePath) {
         res.writeHead(404, corsHeaders);
         res.end('Not found');
+        return;
+      }
+
+      if (!isAllowedMediaExtension(filePath)) {
+        res.writeHead(403, corsHeaders);
+        res.end('Unsupported media file type');
         return;
       }
 
@@ -189,6 +215,11 @@ export function startLocalMediaServer(): Promise<number> {
               'Content-Length': String(end - start + 1),
               'Cache-Control': 'no-store'
             });
+
+            if (req.method === 'HEAD') {
+              res.end();
+              return;
+            }
 
             const stream = createReadStream(filePath, { start, end });
             stream.on('error', () => res.destroy());

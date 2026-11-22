@@ -3,6 +3,7 @@ import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import fs from 'fs';
 import http, { type IncomingMessage, type ServerResponse } from 'http';
 import path from 'path';
+import { redactSensitiveText } from '../utils/security';
 
 export interface ErrorReportEntry {
   id: string;
@@ -158,9 +159,11 @@ function parseRequestBody(req: IncomingMessage): Promise<any> {
 }
 
 function startDiagnosticsHttpServer(port = 41820): Promise<void> {
+  if (app.isPackaged && process.env.MUSIC_MANAGER_DIAGNOSTICS_HTTP !== '1') {
+    return Promise.resolve();
+  }
   return new Promise((resolve) => {
     const server = http.createServer(async (req, res) => {
-      res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
@@ -175,7 +178,7 @@ function startDiagnosticsHttpServer(port = 41820): Promise<void> {
       const pathname = urlObj.pathname;
 
       if (req.method === 'GET' && (pathname === '/api/diagnostics' || pathname === '/')) {
-        let appVersion = '5.1.0';
+        let appVersion = '5.4.2';
         try {
           appVersion = app.getVersion();
         } catch {
@@ -200,8 +203,7 @@ function startDiagnosticsHttpServer(port = 41820): Promise<void> {
         res.writeHead(200, {
           'Content-Type': 'text/event-stream',
           'Cache-Control': 'no-cache, no-transform',
-          Connection: 'keep-alive',
-          'Access-Control-Allow-Origin': '*'
+          Connection: 'keep-alive'
         });
         res.write(': connected\n\n');
         sseClients.add(res);
@@ -322,12 +324,18 @@ export function initializeErrorReporter(): void {
         filters: [{ name: 'JSON Files', extensions: ['json'] }]
       });
 
-      const targetPath = !result.canceled && result.filePath ? result.filePath : defaultExportPath;
+      if (result.canceled || !result.filePath) {
+        return { ok: false, canceled: true };
+      }
+      const targetPath = result.filePath;
       const dir = path.dirname(targetPath);
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
-      fs.writeFileSync(targetPath, JSON.stringify(reports, null, 2), 'utf-8');
+      const serialized = redactSensitiveText(JSON.stringify(reports, null, 2));
+      const tmpPath = `${targetPath}.tmp.${process.pid}`;
+      fs.writeFileSync(tmpPath, serialized, 'utf-8');
+      fs.renameSync(tmpPath, targetPath);
       return { ok: true, filePath: targetPath };
     } catch (err) {
       console.error('[ErrorReporter] Error exporting reports:', err);

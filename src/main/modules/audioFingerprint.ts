@@ -28,6 +28,10 @@ function decodePcm(
     options?.maxSeconds === undefined ? FINGERPRINT_MAX_SECONDS : options.maxSeconds;
 
   return new Promise((resolve, reject) => {
+    if (!filePath || /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(filePath)) {
+      reject(new Error('Invalid local audio file path'));
+      return;
+    }
     const ffmpeg = getFfmpegPath();
     if (!ffmpeg) {
       reject(new Error('FFmpeg is unavailable'));
@@ -54,9 +58,10 @@ function decodePcm(
         reject(new Error('Not enough decoded audio'));
         return;
       }
-      // Copy so the Int16Array view is correctly aligned.
-      const aligned = new Uint8Array(pcm.length);
-      aligned.set(pcm);
+      // Copy so the Int16Array view is correctly aligned and even-byte bounded.
+      const evenLen = pcm.length - (pcm.length % 2);
+      const aligned = new Uint8Array(evenLen);
+      aligned.set(pcm.subarray(0, evenLen));
       resolve(new Int16Array(aligned.buffer));
     });
   });

@@ -324,17 +324,22 @@ class DownloadManager {
 
   private async deleteCompleted(filePath: string): Promise<boolean> {
     try {
+      const configStore = getStore();
+      const songInfos = (configStore.get('downloadedSongs') || {}) as Record<string, any>;
+      if (!Object.prototype.hasOwnProperty.call(songInfos, filePath)) {
+        console.warn('[DownloadManager] Refused to delete untracked path:', filePath);
+        return false;
+      }
+
       try {
         await fs.promises.unlink(filePath);
       } catch (error: any) {
-        if (error?.code === 'ENOENT') {
+        if (error?.code !== 'ENOENT') {
+          console.error('Error deleting file:', error);
           return false;
         }
-        console.error('Error deleting file:', error);
       }
 
-      const configStore = getStore();
-      const songInfos = (configStore.get('downloadedSongs') || {}) as Record<string, any>;
       delete songInfos[filePath];
       configStore.set('downloadedSongs', songInfos);
 
@@ -491,16 +496,14 @@ class DownloadManager {
       const status = response.status;
 
       if (status === 403 || status === 410) {
-        // URL expired, request re-resolution from renderer
+        // URL expired, pause task until renderer supplies a fresh URL via download:provide-url
         response.data?.destroy?.();
+        task.state = 'paused';
+        this.sendStateChange(task);
         this.sendToRenderer('download:request-url', {
           taskId: task.taskId,
           songInfo: task.songInfo
         });
-        task.state = 'queued';
-        this.sendStateChange(task);
-        this.activeCount--;
-        this.processQueue();
         return;
       }
 
@@ -588,10 +591,7 @@ class DownloadManager {
       this.abortControllers.delete(task.taskId);
       this.progressThrottles.delete(task.taskId);
 
-      // Only decrement if we were actively downloading (not already decremented in 403/410 path)
-      if (task.state !== 'queued') {
-        this.activeCount--;
-      }
+      this.activeCount = Math.max(0, this.activeCount - 1);
       this.processQueue();
     }
   }
@@ -847,7 +847,7 @@ class DownloadManager {
           try {
             const notification = new Notification({
               title: 'Batch download complete',
-              body: `Total ${batch.total} tracks, ${batch.success} succeeded${failed > 0 ? `, ${failed} succeeded` : ''}`,
+              body: `Total ${batch.total} tracks, ${batch.success} succeeded${failed > 0 ? `, ${failed} failed` : ''}`,
               silent: false
             });
             notification.show();
@@ -929,7 +929,7 @@ class DownloadManager {
       try {
         const notification = new Notification({
           title: 'Batch download complete',
-          body: `Total ${batch.total} tracks, ${batch.success} succeeded${failed > 0 ? `, ${failed} succeeded` : ''}`,
+          body: `Total ${batch.total} tracks, ${batch.success} succeeded${failed > 0 ? `, ${failed} failed` : ''}`,
           silent: false
         });
         notification.show();

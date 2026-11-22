@@ -35,12 +35,19 @@ export const parsePluginMediaUrl = (
     if (!url) return null;
 
     const headers: Record<string, string> = {};
-    for (const [name, content] of Object.entries(payload.headers || {})) {
+    const headerEntries = Object.entries(payload.headers || {});
+    if (headerEntries.length > 32) return null;
+    for (const [name, content] of headerEntries) {
+      const lower = name.toLowerCase();
       if (
         !/^[!#$%&'*+.^_`|~\w-]+$/.test(name) ||
         name.length > 128 ||
         typeof content !== 'string' ||
-        content.length > 1024
+        content.length > 1024 ||
+        /[\r\n\0]/.test(content) ||
+        lower === 'host' ||
+        lower === 'connection' ||
+        lower.startsWith('proxy-')
       ) {
         return null;
       }

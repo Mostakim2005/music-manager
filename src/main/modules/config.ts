@@ -38,13 +38,32 @@ interface StoreType {
   shortcuts: ShortcutsConfig;
 }
 
-const store = new Store<StoreType>({
-  name: 'config',
-  defaults: {
-    set: set as SetConfig,
-    shortcuts: createDefaultShortcuts()
+function createSafeConfigStore(): Store<StoreType> {
+  const options = {
+    name: 'config',
+    defaults: {
+      set: set as SetConfig,
+      shortcuts: createDefaultShortcuts()
+    }
+  };
+  try {
+    return new Store<StoreType>(options);
+  } catch (error) {
+    console.error('[config] Config store corrupted on load, backing up and resetting:', error);
+    try {
+      const configPath = path.join(app.getPath('userData'), 'config.json');
+      const fs = require('fs');
+      if (fs.existsSync(configPath)) {
+        fs.renameSync(configPath, `${configPath}.corrupt.${Date.now()}`);
+      }
+    } catch (backupErr) {
+      console.error('[config] Failed to back up corrupt config.json:', backupErr);
+    }
+    return new Store<StoreType>(options);
   }
-});
+}
+
+const store = createSafeConfigStore();
 
 let initialized = false;
 
@@ -84,7 +103,7 @@ export function initializeConfig() {
   ipcMain.on('get-store-value', (event, key) => {
     try {
       const value = store.get(key);
-      event.returnValue = value || '';
+      event.returnValue = value === undefined ? '' : value;
     } catch (error) {
       console.error(`[config] Failed to read config, key=${key}:`, error);
       event.returnValue = '';

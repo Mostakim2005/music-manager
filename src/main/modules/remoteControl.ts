@@ -2,6 +2,7 @@ import cors from 'cors';
 import crypto from 'crypto';
 import { ipcMain } from 'electron';
 import express from 'express';
+import { safeEqualStrings } from '../utils/security';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -70,14 +71,14 @@ export function isRemoteRequestAuthorized(
   const authHeader = String(headers['authorization'] || headers['Authorization'] || '').trim();
   if (authHeader.toLowerCase().startsWith('bearer ')) {
     const bearer = authHeader.slice(7).trim();
-    if (bearer === required) return true;
+    if (bearer && safeEqualStrings(bearer, required)) return true;
   }
 
   const headerToken = String(headers['x-remote-token'] || headers['X-Remote-Token'] || '').trim();
-  if (headerToken === required) return true;
+  if (headerToken && safeEqualStrings(headerToken, required)) return true;
 
   const queryToken = String(query?.token || query?.pin || '').trim();
-  if (queryToken === required) return true;
+  if (queryToken && safeEqualStrings(queryToken, required)) return true;
 
   return false;
 }
@@ -151,7 +152,7 @@ function startServer(config: RemoteControlConfig) {
 
   app = express();
 
-  app.use(cors());
+  app.use(cors({ origin: false }));
   app.use(express.json());
 
   app.use((req, res, next) => {
@@ -171,6 +172,10 @@ function startServer(config: RemoteControlConfig) {
   try {
     server = app.listen(config.port, host, () => {
       console.log(`Remote control service started on ${host}:${config.port}`);
+    });
+    server.on('error', (err) => {
+      console.error('Remote control server error:', err);
+      stopServer();
     });
   } catch (error) {
     console.error('Failed to start remote control service:', error);
@@ -195,7 +200,7 @@ function setupRoutes(app: express.Application, config: RemoteControlConfig) {
     res.status(401).json({ error: 'Unauthorized: valid pairing token or PIN required' });
   };
 
-  app.get('/api/status', (_, res) => {
+  app.get('/api/status', requireAuth, (_, res) => {
     res.json({
       isPlaying,
       currentSong

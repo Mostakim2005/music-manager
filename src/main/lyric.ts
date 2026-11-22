@@ -164,14 +164,16 @@ const createWin = () => {
     backgroundColor: '#00000000'
   });
 
+  lyricWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  lyricWindow.webContents.on('will-navigate', (event) => {
+    event.preventDefault();
+  });
+
   lyricWindow.on('closed', () => {
     stopMousePresenceTracking();
     isLyricLocked = false;
     isLyricWindowVisible = false;
-    if (lyricWindow) {
-      lyricWindow.destroy();
-      lyricWindow = null;
-    }
+    lyricWindow = null;
   });
 
   lyricWindow.on('show', () => {
@@ -239,8 +241,8 @@ export const loadLyricWindow = (ipcMain: IpcMain, mainWin: BrowserWindow): void 
       win.webContents.openDevTools({ mode: 'detach' });
       win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/#/lyric`);
     } else {
-      const distPath = path.resolve(__dirname, '../renderer');
-      win.loadURL(`file://${distPath}/index.html#/lyric`);
+      const distPath = path.resolve(__dirname, '../renderer/index.html');
+      win.loadFile(distPath, { hash: '/lyric' });
     }
 
     win.setMinimumSize(600, 200);

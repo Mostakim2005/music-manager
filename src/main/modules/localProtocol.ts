@@ -2,6 +2,7 @@ import { protocol } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Readable } from 'stream';
+import { isAllowedMediaExtension } from '../utils/security';
 
 const MIME_TYPES: Record<string, string> = {
   '.mp3': 'audio/mpeg',
@@ -73,6 +74,16 @@ function buildFileResponse(
       }
     });
 
+  if (totalSize === 0) {
+    return new Response(null, {
+      status: 200,
+      headers: {
+        ...commonHeaders,
+        'Content-Length': '0'
+      }
+    });
+  }
+
   let start = 0;
   let end = totalSize - 1;
   let partial = false;
@@ -131,6 +142,10 @@ export function registerLocalProtocol(): void {
 
       try {
         const filePath = decodeLocalProtocolUrl(request.url);
+
+        if (!isAllowedMediaExtension(filePath)) {
+          return new Response(null, { status: 403 });
+        }
 
         const stat = await fs.promises.stat(filePath).catch(() => null);
         if (!stat?.isFile()) {
