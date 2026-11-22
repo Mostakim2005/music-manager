@@ -945,9 +945,9 @@ const setupPlayStateWatcher = () => {
   });
 };
 
-onUnmounted(() => {
+export const cleanupMusicHook = () => {
   stopLyricSync();
-});
+};
 
 export { parseLyricsString };
 
@@ -1004,7 +1004,8 @@ export const initAudioListeners = async () => {
 
     setupAudioListeners();
 
-    if (isElectron) {
+    if (isElectron && !(window as any).__musicHookLyricIpcBound) {
+      (window as any).__musicHookLyricIpcBound = true;
       window.api.onLyricWindowClosed(() => {
         isLyricWindowOpen.value = false;
       });

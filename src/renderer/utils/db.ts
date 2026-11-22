@@ -106,30 +106,33 @@ async function deleteExcessCache(): Promise<void> {
 
 export async function initTracksCacheBytes(): Promise<void> {
   try {
-    const all = await db.trackSources.toArray();
-    tracksCacheBytes = all.reduce((sum, t) => sum + (t?.source?.byteLength || 0), 0);
+    let total = 0;
+    await db.trackSources.each((t) => {
+      total += t?.source?.byteLength || 0;
+    });
+    tracksCacheBytes = total;
     await deleteExcessCache();
   } catch (err) {
     console.debug('[db.ts] initTracksCacheBytes failed', err);
   }
 }
 
-// Kick off background cache byte calculation on load
-void initTracksCacheBytes();
-
 /**
- * Convert an ArrayBuffer audio source into a playable Object URL and revoke stale Blob URLs.
+ * Convert an ArrayBuffer audio source into a playable Object URL while keeping up to 4 recent URLs alive.
  */
 export function getAudioSourceBlobURL(data: ArrayBuffer): string {
   const source = URL.createObjectURL(new Blob([data]));
-  for (const url of createdBlobRecords) {
-    try {
-      URL.revokeObjectURL(url);
-    } catch {
-      // ignore revocation errors
+  createdBlobRecords.push(source);
+  while (createdBlobRecords.length > 4) {
+    const stale = createdBlobRecords.shift();
+    if (stale) {
+      try {
+        URL.revokeObjectURL(stale);
+      } catch {
+        // ignore revocation errors
+      }
     }
   }
-  createdBlobRecords = [source];
   return source;
 }
 
@@ -152,17 +155,10 @@ export async function cacheTrackSource(
       (trackInfo.artists && trackInfo.artists[0]?.name) ||
       (trackInfo.song?.artists && trackInfo.song.artists[0]?.name) ||
       'Unknown';
-    let cover: string | undefined = trackInfo.al?.picUrl || trackInfo.picUrl;
-    if (cover && cover.startsWith('http://')) {
-      cover = 'https' + cover.slice(4);
-    }
-    if (cover && /^https?:\/\//i.test(cover)) {
-      void axios.get(`${cover}?param=512y512`).catch(() => {});
-      void axios.get(`${cover}?param=224y224`).catch(() => {});
-      void axios.get(`${cover}?param=1024y1024`).catch(() => {});
-    }
-
-    const response = await axios.get<ArrayBuffer>(url, { responseType: 'arraybuffer' });
+    const response = await axios.get<ArrayBuffer>(url, {
+      responseType: 'arraybuffer',
+      timeout: 30000
+    });
     const id = Number.isNaN(Number(trackInfo.id)) ? trackInfo.id : Number(trackInfo.id);
     await db.trackSources.put({
       id,

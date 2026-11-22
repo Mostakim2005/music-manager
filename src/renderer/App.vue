@@ -98,9 +98,14 @@ if (!isLyricWindow.value) {
 
 handleSetLanguage(settingsStore.setData.language);
 
+let removeMiniModeListener: (() => void) | null = null;
+const handleOffline = () => {
+  router.push('/local-music');
+};
+
 if (isElectron) {
   window.api.onLanguageChanged(handleSetLanguage);
-  window.api.onMiniMode((value) => {
+  removeMiniModeListener = window.api.onMiniMode((value) => {
     settingsStore.setMiniMode(value);
     playerStore.setMusicFull(false);
     if (value) {
@@ -122,6 +127,12 @@ if (isElectron) {
 
 useAppShortcuts();
 
+onUnmounted(() => {
+  window.removeEventListener('offline', handleOffline);
+  removeMiniModeListener?.();
+  removeMiniModeListener = null;
+});
+
 onMounted(async () => {
   playerStore.setIsPlay(false);
   if (isLyricWindow.value) {
@@ -132,13 +143,7 @@ onMounted(async () => {
     router.push('/local-music');
   }
 
-  const handleOffline = () => {
-    router.push('/local-music');
-  };
   window.addEventListener('offline', handleOffline);
-  onUnmounted(() => {
-    window.removeEventListener('offline', handleOffline);
-  });
 
   initMusicHook(playerStore);
   const { setupUrlExpiredHandler } = await import('@/services/playbackController');

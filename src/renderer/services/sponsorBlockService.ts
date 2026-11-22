@@ -90,25 +90,57 @@ export async function fetchSponsorBlockSegments(
     return segmentCache.get(cacheKey)!;
   }
 
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return [];
+  }
+
+  const putCache = (key: string, value: SponsorBlockSegment[]) => {
+    if (segmentCache.size >= 200) {
+      const oldestKey = segmentCache.keys().next().value;
+      if (oldestKey !== undefined) segmentCache.delete(oldestKey);
+    }
+    segmentCache.set(key, value);
+  };
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
     const queryCategories = encodeURIComponent(JSON.stringify(sortedCategories));
-    const url = `${SPONSORBLOCK_API_BASE}?videoID=${encodeURIComponent(cleanId)}&categories=${queryCategories}`;
+    let url = `${SPONSORBLOCK_API_BASE}?videoID=${encodeURIComponent(cleanId)}&categories=${queryCategories}`;
+    let useHashPrefix = false;
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(cleanId));
+      const hashHex = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      const prefix = hashHex.slice(0, 4);
+      url = `${SPONSORBLOCK_API_BASE}/${prefix}?categories=${queryCategories}`;
+      useHashPrefix = true;
+    }
+
     const response = await fetch(url, {
       method: 'GET',
       signal: controller.signal
     });
 
+    if (response.status === 404) {
+      putCache(cacheKey, []);
+      return [];
+    }
     if (!response.ok) {
-      segmentCache.set(cacheKey, []);
       return [];
     }
 
-    const payload = await response.json();
+    const rawPayload = await response.json();
+    const payload = useHashPrefix
+      ? Array.isArray(rawPayload)
+        ? (rawPayload.find((entry: any) => entry?.videoID === cleanId)?.segments ?? [])
+        : []
+      : rawPayload;
+
     if (!Array.isArray(payload)) {
-      segmentCache.set(cacheKey, []);
+      putCache(cacheKey, []);
       return [];
     }
 
@@ -131,7 +163,7 @@ export async function fetchSponsorBlockSegments(
       }))
       .sort((a, b) => a.startTime - b.startTime);
 
-    segmentCache.set(cacheKey, normalized);
+    putCache(cacheKey, normalized);
     return normalized;
   } catch {
     // network error, timeout, or aborted fetch returns empty safely

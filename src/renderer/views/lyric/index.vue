@@ -593,18 +593,16 @@ const saveFontSize = () => {
   localStorage.setItem('lyricFontSize', fontSize.value.toString());
 };
 
+let containerResizeObserver: ResizeObserver | null = null;
+
 onMounted(() => {
-  const resizeObserver = new ResizeObserver(() => {
+  containerResizeObserver = new ResizeObserver(() => {
     updateContainerHeight();
   });
 
   if (containerRef.value) {
-    resizeObserver.observe(containerRef.value);
+    containerResizeObserver.observe(containerRef.value);
   }
-
-  onUnmounted(() => {
-    resizeObserver.disconnect();
-  });
 });
 const actualTime = ref(0);
 
@@ -1088,6 +1086,12 @@ const handleMouseDown = (e: MouseEvent) => {
 
 onUnmounted(() => {
   isDragging.value = false;
+  containerResizeObserver?.disconnect();
+  containerResizeObserver = null;
+  if (animationFrameId.value !== null) {
+    cancelAnimationFrame(animationFrameId.value);
+    animationFrameId.value = null;
+  }
   if (groupFadeTimer !== null) {
     clearTimeout(groupFadeTimer);
     groupFadeTimer = null;

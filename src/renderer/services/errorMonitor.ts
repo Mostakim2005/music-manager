@@ -34,17 +34,19 @@ export async function reportRendererError(entry: {
     context: entry.context
   };
 
-  rendererErrorList.value.push(item);
-  if (rendererErrorList.value.length > 200) {
-    rendererErrorList.value.splice(0, rendererErrorList.value.length - 200);
-  }
-
-  try {
-    if (typeof window !== 'undefined' && typeof window.api?.reportError === 'function') {
-      await window.api.reportError(entry);
+  const hasMainReporter =
+    typeof window !== 'undefined' && typeof window.api?.reportError === 'function';
+  if (!hasMainReporter) {
+    rendererErrorList.value.push(item);
+    if (rendererErrorList.value.length > 200) {
+      rendererErrorList.value.splice(0, rendererErrorList.value.length - 200);
     }
-  } catch (err) {
-    console.error('[ErrorMonitor] Failed to send error report to main process:', err);
+  } else {
+    try {
+      await window.api.reportError(entry);
+    } catch (err) {
+      console.error('[ErrorMonitor] Failed to send error report to main process:', err);
+    }
   }
 
   return item;

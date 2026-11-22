@@ -60,13 +60,6 @@ router.beforeEach((to, _, next) => {
   }
 });
 
-// Global hook after each navigation
-router.afterEach((to) => {
-  const pageName = to.name?.toString() || to.path;
-  setTimeout(() => {
-    const userId = getUserId();
-    console.log('pageName', pageName, userId);
-  }, 100);
-});
+// Navigation hook ready for future analytics or route-level teardown.
 
 export default router;

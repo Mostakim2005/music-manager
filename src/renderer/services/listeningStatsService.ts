@@ -98,29 +98,67 @@ function createInitialStats(): ListeningStatsData {
   };
 }
 
+let cachedStats: ListeningStatsData | null = null;
+let statsFlushTimer: ReturnType<typeof setTimeout> | null = null;
+let statsDirty = false;
+
+function flushStatsNow(): void {
+  if (statsFlushTimer) {
+    clearTimeout(statsFlushTimer);
+    statsFlushTimer = null;
+  }
+  if (!statsDirty || !cachedStats) return;
+  try {
+    setStorageItem(STORAGE_KEY, JSON.stringify(cachedStats));
+    statsDirty = false;
+  } catch (error) {
+    console.error('[listeningStatsService] Failed to save stats:', error);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeunload', flushStatsNow);
+  window.addEventListener('pagehide', flushStatsNow);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushStatsNow();
+    });
+  }
+}
+
 function loadStats(): ListeningStatsData {
+  if (cachedStats) return cachedStats;
   try {
     const raw = getStorageItem(STORAGE_KEY);
-    if (!raw) return createInitialStats();
+    if (!raw) {
+      cachedStats = createInitialStats();
+      return cachedStats;
+    }
     const parsed = JSON.parse(raw);
-    return {
+    cachedStats = {
       totalListenSeconds: Number(parsed.totalListenSeconds) || 0,
       totalPlays: Number(parsed.totalPlays) || 0,
       tracks: parsed.tracks && typeof parsed.tracks === 'object' ? parsed.tracks : {},
       artists: parsed.artists && typeof parsed.artists === 'object' ? parsed.artists : {},
       recentScrobbles: Array.isArray(parsed.recentScrobbles) ? parsed.recentScrobbles : []
     };
+    return cachedStats;
   } catch (error) {
     console.warn('[listeningStatsService] Failed to parse stored stats, initializing new:', error);
-    return createInitialStats();
+    cachedStats = createInitialStats();
+    return cachedStats;
   }
 }
 
-function saveStats(data: ListeningStatsData): void {
-  try {
-    setStorageItem(STORAGE_KEY, JSON.stringify(data));
-  } catch (error) {
-    console.error('[listeningStatsService] Failed to save stats:', error);
+function saveStats(data: ListeningStatsData, immediate = false): void {
+  cachedStats = data;
+  statsDirty = true;
+  if (immediate || typeof setTimeout === 'undefined') {
+    flushStatsNow();
+    return;
+  }
+  if (!statsFlushTimer) {
+    statsFlushTimer = setTimeout(flushStatsNow, 15000);
   }
 }
 

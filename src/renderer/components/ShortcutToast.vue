@@ -40,15 +40,25 @@ const show = (message: string, iconName = '') => {
   icon.value = iconName;
   visible.value = true;
 
+  if (destroyTimer) {
+    clearTimeout(destroyTimer);
+    destroyTimer = null;
+  }
   timer = setTimeout(() => {
     visible.value = false;
-    setTimeout(() => {
+    destroyTimer = setTimeout(() => {
       emit('destroy');
     }, 300);
   }, 1500);
 };
 
+let destroyTimer: ReturnType<typeof setTimeout> | null = null;
+
 onBeforeUnmount(() => {
+  if (destroyTimer) {
+    clearTimeout(destroyTimer);
+    destroyTimer = null;
+  }
   if (timer) {
     clearTimeout(timer);
   }
