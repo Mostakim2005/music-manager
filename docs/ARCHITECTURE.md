@@ -1,340 +1,212 @@
-# System Architecture (`ARCHITECTURE.md`)
-
-> **1-Line Summary:** Plain-English visual map of how the app works, why we chose each tool, and step-by-step recipes for adding new features.
+# System Architecture & Visual Flows (`ARCHITECTURE.md`)
+> Single living visual map of how the app works, why we chose each tool, the canonical index to every subsystem and flow, and safe extension recipes. *(Build and test commands live in root `AGENTS.md`; deep per-subsystem detail lives in `docs/modules/`.)*
 
 ## 1. High-Level Visual System Map
+* **Plain-English Overview:** The Vue renderer owns everything the user sees and every queue, lyric and theme decision. It talks to the Electron main process through a narrow allowlisted IPC bridge, and the main process owns the disk: probing and downloading media with bundled `yt-dlp`/`ffmpeg`, writing native tags, and streaming local files back over a loopback HTTP range server. Persistence is split by purpose — Dexie in the renderer for the song library and history, WAL-mode SQLite in main for bulk library records.
 
 ```mermaid
 flowchart TB
-    subgraph UI["Renderer (Vue 3)"]
-        PB[PlayBar / Mini Bars]
-        MF[Fullscreen Player MusicFull]
-        LM[Local Music & Track Editor]
-        VSP[Video Source & Save Dialogs]
+    %% Color Definitions (Obsidian & GitHub compatible)
+    classDef startNode fill:#1d4ed8,stroke:#1e3a8a,color:#ffffff
+    classDef processNode fill:#0f766e,stroke:#115e59,color:#ffffff
+    classDef outputNode fill:#15803d,stroke:#14532d,color:#ffffff
+    classDef storeNode fill:#6d28d9,stroke:#5b21b6,color:#ffffff
+
+    UI(["Renderer: Vue 3 views, stores, components"]):::startNode -->|user action| SVC["Renderer services: playback, DSP, library, theme"]:::processNode
+    SVC -->|allowlisted IPC via preload bridge| MAIN["Main process modules: youtube, tagging, media server"]:::processNode
+    MAIN -->|spawns bundled binaries| BIN[("resources/bin: yt-dlp.exe, ffmpeg.exe")]:::storeNode
+    MAIN -->|loopback HTTP range stream| SVC
+    SVC -->|Dexie v4 IndexedDB| DEX[("songs, variants, queues, waveforms, history")]:::storeNode
+    MAIN -->|WAL-mode SQLite| SQL[(song and variant records)]:::storeNode
+    SVC -->|CSS variables and Naive UI overrides| UI
+
+    subgraph Legend["Legend (Color Guide)"]
+        L1([Blue = User Interface / Entry]):::startNode
+        L2[Teal = Processing Layer]:::processNode
+        L3[(Green = Rendered Output)]:::outputNode
+        L4[(Purple = Persistent Storage / Binaries)]:::storeNode
     end
-    subgraph STATE["State & Services"]
-        PC[playerCore / playlist stores]
-        AS[audioService - master clock & only sound]
-        VC[playbackController]
-        MC[mediaCoordinator - exclusivity]
-        SL[songLibrary - Dexie variants]
-        LRC[MusicHook lyric pipeline]
-    end
-    subgraph MAIN["Electron Main Process"]
-        YT[youtube.ts - yt-dlp + ffmpeg]
-        TAG[tagAndMetadataManager - tags & lyrics]
-        FM[fileManager / cache / local protocol]
-        EXT[tray, MPRIS, Discord, media keys]
-    end
-    subgraph DISK["Disk"]
-        FILES[Music files & video variants]
-        BIN[resources/bin: yt-dlp.exe, ffmpeg.exe]
-    end
-    UI --> STATE
-    STATE -->|IPC| MAIN
-    MAIN --> DISK
-    MF -.muted video follows audio.-> AS
-    VSP --> YT
-    LRC --> TAG
 ```
 
 ## 2. Tech Stack & Why We Chose It
 
-| Layer         | Tool / Library                        | Plain-English Reason Why                                                                       |
-| ------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Desktop shell | Electron                              | Windows-native window, media keys, tray, and local file access while keeping one web codebase. |
-| Frontend      | Vue 3 + Vite + TypeScript             | Reactive UI with fast builds; strict types catch breakage before the GUI can be tested.        |
-| Component kit | Naive UI + Tailwind + Sass            | Polished dark/light theming with utility styling for proportional spacing.                     |
-| State         | Pinia (+ persisted state)             | One predictable store layer that survives restarts.                                            |
-| Local library | Dexie / IndexedDB                     | Fast offline song/variant database with versioned schema.                                      |
-| Audio engine  | HTMLAudioElement + WebAudio           | Gapless seeking with EQ/crossfade; one persistent element keeps one clock.                     |
-| Media tools   | Bundled `yt-dlp` + `ffmpeg`           | No external installs; video search/download and tag writing work out of the box.               |
-| Tagging       | node-id3, flac-tagger, music-metadata | Native ID3v2/Vorbis/MP4 tag reading and writing per format.                                    |
-| Theming       | node-vibrant                          | Pulls palette colors from album art for the dynamic gradient.                                  |
+| Layer | Tool / Library | Plain-English Reason Why |
+| :--- | :--- | :--- |
+| Desktop shell | Electron 40 | Keeps one web codebase while still giving the app tray, global media keys, SMTC and unrestricted local file access. |
+| Frontend | Vue 3.5 + Vite 6 (`electron-vite`) | Reactive UI with fast rebuilds, and a single config that builds main, preload and renderer together. |
+| Language | TypeScript 5.9 | Catches renderer/main contract breakage before the GUI can even be opened. |
+| Component kit | Naive UI 2.43 + Tailwind 3.4 + Sass | Polished theming with utility spacing, and Sass variables the Namida theme engine can drive at runtime. |
+| State | Pinia 3 (+ persisted state) | One predictable store layer that survives restarts. |
+| Local library | Dexie 4 / IndexedDB | Offline-first song, variant, queue and history storage with versioned schema upgrades. |
+| Bulk records | `better-sqlite3` (optional) | WAL-mode SQLite behind a driver abstraction, so large libraries stay fast and degrade gracefully without the native driver. |
+| Audio engine | `HTMLAudioElement` + Web Audio | One persistent element gives one clock; Web Audio adds EQ, preamp, mono and an analyser without a second decoder. |
+| Media tools | Bundled `yt-dlp` + `ffmpeg` | Zero external installs; probing, video-only download, tag writing and lossless clip all work out of the box. |
+| Tagging | `node-id3`, `flac-tagger`, `music-metadata` | Native ID3v2, Vorbis and MP4 atom read/write per format instead of a lowest-common-denominator path. |
+| Theming | `node-vibrant` | Extracts a palette from album art for the dynamic gradient. |
+| Verification | Vitest 3 | Fast node-environment unit tests covering pure logic without booting Electron. |
 
-## 3. Core Subsystems & Engineering Tricks
+## 3. Subsystem & Flow Directory
+*(Every entry below is defined once — either in this file or in its `docs/modules/` page. Follow the module link for full walkthroughs, diagrams and complete code anchors.)*
 
-### [SUBSYSTEM: Linked-AV-Playback-Engine] | Aliases: video mode, muted video, shared clock, audio master, rate locked sync
+### Linked AV Playback Engine
+The audio element is always the master clock and only sound source; the video is muted and follows it via proportional playback-rate micro-adjustments, so the two can never drift apart audibly or visually.
+* **Plain-English Walkthrough:** Entering video mode never pauses the audio. Once the video's metadata is ready it is seeked to the audio's current time and plays muted, and a repeating sync tick keeps it there — nudging the rate for small drift and hard-seeking only for large drift.
+* **Module:** `docs/modules/playback-engine.md`
 
-> **1-Line Summary:** The audio element is always the master clock and only sound source; the video is muted and follows it via proportional `playbackRate` micro-adjustments, so the two can never drift apart audibly or visually.
+### Single Play State Arbitration
+One boolean play state, written by one rule set, drives every button, and pausing stops every surface at once.
+* **Plain-English Walkthrough:** Audio events are the only writer of the flag. Late crossfade pauses are ignored while another surface owns playback, resuming cancels pending fade-out pauses, and a pause asks the media coordinator to stop every registered element.
+* **Module:** `docs/modules/playback-engine.md`
 
-- **How It Works (Plain English):** Entering video mode keeps audio playing. When the video's metadata is ready it is seeked to the audio's current time and plays muted. `useLinkedMediaSync` enforces `video.muted = true` and `video.volume = 0` every 120ms, applies proportional `playbackRate` micro-corrections (`±0.035`) for drift between `35ms` and `450ms`, and hard-seeks only when drift exceeds `450ms`. Streams and downloads are video-only, so no duplicated audio exists anywhere.
-- **Data Flow Diagram:**
+### Per Song Media Lifecycle
+Video, quality and the YouTube link belong to one song ID and are fully dropped the moment the track changes.
+* **Plain-English Walkthrough:** Starting a new song ID resets the playback mode; the fullscreen player clears its video state, the video drawer closes and the mode pill recomputes. Stream URLs are prefetched per song so later switching to video is instant.
+* **Module:** `docs/modules/playback-engine.md`
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant MF as MusicFull
-    participant AS as audioService
-    participant V as muted <video>
-    U->>MF: tap video pill
-    MF->>AS: keep playing (master clock)
-    MF->>V: load video-only stream
-    MF->>V: seek to audio time, play muted
-    AS-->>MF: timeupdate (nowTime)
-    MF->>V: proportional playbackRate sync (35-450ms) or seek (>450ms)
-```
+### YouTube Engine
+Bundled `yt-dlp` finds formats and downloads video-only files, while `ffmpeg` handles tag writing and the legacy stream mux fallback.
+* **Plain-English Walkthrough:** Format lists come from a `yt-dlp` JSON probe and are grouped into one row per height and codec. Downloads select the exact format ID and skip the audio merge, because linked playback supplies the sound. A four-hour cache serves stream URLs.
+* **Module:** `docs/modules/playback-engine.md`
 
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/components/lyric/MusicFull.vue` -> `enterVideoMode`, `syncVideoSlaveState`, `onVideoTimeUpdate`
-  - `src/renderer/composables/useLinkedMediaSync.ts` -> `useLinkedMediaSync`, `enforceSyncTick`
-  - `src/renderer/services/audioService.ts` -> `getAudioElement`
-  - `src/renderer/store/modules/playerCore.ts` -> `setPlaybackMode`
+### Linked Playback Session
+Runs from the play click through source resolution, audio start, optional muted-video attach and sync, ending in a settled play state and a correctly reset surface on track change.
+* **Plain-English Walkthrough:** The user presses play, the controller resolves a playable source and starts the audio, then optionally attaches the muted video and begins drift correction. Pausing at any point routes through the coordinator so no surface keeps running.
+* **Module:** `docs/modules/playback-engine.md`
 
-### [SUBSYSTEM: Single-Play-State-Arbitration] | Aliases: play button state, pause everything, isPlay
+### Unified Song Library
+Dexie v4 links every audio, video and lyric file to one unified song record, adding waveform cache, multi-queues, smart playlists, ratings, moods, tags, excluded folders and artist split exceptions.
+* **Plain-English Walkthrough:** When a file is scanned, the library tries exact path, YouTube ID, acoustic fingerprint and a normalised artist-title key with a duration tolerance, then falls back to fuzzy token similarity. A new song is created only when nothing matches, and every match becomes another variant of the same song.
+* **Module:** `docs/modules/library-and-storage.md`
 
-> **1-Line Summary:** One boolean play state, written by one rule set, drives every button and pause stops every surface at once.
+### Library Ingest And Variant Matching
+Takes a scanned file from disk metadata through identity matching to a stored song with a linked variant, repairable later by fingerprint or relocation.
+* **Plain-English Walkthrough:** The scanner walks the folder set, extracts tags, and hands each candidate to the library which classifies it as new, exact or fuzzy. Exact matches attach a variant silently; fuzzy matches surface candidates instead of silently merging.
+* **Module:** `docs/modules/library-and-storage.md`
 
-- **How It Works (Plain English):** `setIsPlay` is the only writer of the play flag. Late crossfade pause events are ignored while another surface owns playback, resuming cancels pending fade-out pauses, and pausing asks the media coordinator to stop every registered element.
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/store/modules/playerCore.ts` -> `setIsPlay`, `handlePause`
-  - `src/renderer/hooks/MusicHook.ts` -> `setupAudioListeners`
-  - `src/renderer/services/audioService.ts` -> `pause`, `cancelFadeTimer`
-  - `src/renderer/services/mediaCoordinator.ts` -> `pauseAllLocal`, `toggleActiveNonAudioPlayback`
+### Sqlite Persistence Store
+A WAL-mode SQLite repository with cached prepared statements, versioned schema migrations and a graceful fallback when no native driver is present.
+* **Plain-English Walkthrough:** On open, the store detects whether a SQLite driver is available, enables WAL journaling, and applies only the migrations the database has not yet recorded. Prepared statements are cached per SQL string.
+* **Module:** `docs/modules/library-and-storage.md`
 
-### [SUBSYSTEM: Per-Song-Media-Lifecycle] | Aliases: track change reset, stale video, song id matching
+### Listening History Ledger
+A day-bucketed Dexie ledger that deduplicates plays inside a 30-second window, answers range, top-track, lost-memory and heatmap queries, and ingests five external history formats.
+* **Plain-English Walkthrough:** Every qualifying play is normalised into a day bucket and rejected if the same track was already recorded inside the dedupe window. Importers detect the export format, normalise every row into that same shape, and bulk-insert in chunks.
+* **Module:** `docs/modules/library-and-storage.md`
 
-> **1-Line Summary:** Video, quality, and YouTube link belong to one song ID and are fully dropped the moment the track changes.
+### History Import And Ledger
+Reads an external export file, detects its platform format, normalises and deduplicates the events, then writes them into the day-bucketed ledger for heatmap and top-track views.
+* **Plain-English Walkthrough:** The user picks a file, the main process parses and detects the platform, the batch is normalised and deduplicated, and the renderer refreshes its heatmap and summary queries.
+* **Module:** `docs/modules/library-and-storage.md`
 
-- **How It Works (Plain English):** `playTrack` resets playback mode on a new song ID; the fullscreen player clears its video state, the MV drawer closes, and the pill recomputes. Stream URLs are also prefetched per song so switching to video later is instant.
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/services/playbackController.ts` -> `playTrack`
-  - `src/renderer/store/modules/playerCore.ts` -> `resetMediaStateForNewSong`
-  - `src/renderer/components/lyric/MusicFull.vue` -> `resetVideoStateForNewSong`, `prefetchVideoStream`
+### Text Normalization And Matching
+Pure shared helpers that strip diacritics, fold lookalike characters, build search keys, relocate moved or renamed tracks, and merge library backups non-destructively.
+* **Plain-English Walkthrough:** Track titles are folded into a canonical search key before any comparison, so accent and full-width differences never cause a false mismatch. Relocation pairs a missing record with a candidate only inside the duration tolerance, one-to-one.
+* **Module:** `docs/modules/library-and-storage.md`
 
-### [SUBSYSTEM: YouTube-Engine] | Aliases: yt-dlp, ffmpeg, video download, quality ladder, video only
+### Library Backup Roundtrip
+Exports playlists as M3U8 and the whole library as JSON, then restores or merges a backup without destroying newer local variants, tags or play counts.
+* **Plain-English Walkthrough:** Export writes the current selection or full snapshot. Import parses it, keeps the larger play count per track, unions tags and moods, and preserves any non-empty existing link instead of overwriting it.
+* **Module:** `docs/modules/library-and-storage.md`
 
-> **1-Line Summary:** Bundled yt-dlp finds formats and downloads video-only files; ffmpeg handles tag writing and legacy stream muxing.
+### Web Audio DSP And Gapless Pipeline
+Routes audio through one guarded `AudioDspGraph` (preamp, ten-band or AutoEQ parametric filters, mono/stereo channel mode, master gain, analyser, destination) alongside a detached standby element used for gapless pre-buffering.
+* **Plain-English Walkthrough:** The primary audio element is attached to the graph once and cached, so the media source is never created twice. Importing an AutoEQ profile rebuilds the filter chain. The gapless standby element stays muted and deliberately outside both the coordinator and the graph.
+* **Module:** `docs/modules/audio-dsp-and-tooling.md`
 
-- **How It Works (Plain English):** Format lists come from `yt-dlp -J`, grouped into one row per height and codec. Downloads select the exact format ID and skip the audio merge (linked playback supplies audio). A 4-hour cache serves stream URLs; the old ffmpeg DASH mux proxy remains only as a seek fallback.
-- **Code Anchors (Grep Targets):**
-  - `src/main/modules/youtube.ts` -> `getStreamUrl`, `downloadMedia`, `getYtDlpJson`, `ensureProxyServer`, `getFfmpegPath`
-  - `src/main/modules/youtubeFormats.ts` -> `mapAndGroupFormats`, `normalizeCodec`
-  - `src/renderer/utils/videoQualityHelpers.ts` -> `getUniqueVideoHeights`
+### Ffmpeg Audio Tooling
+Main-process lossless audio clipping, segment removal, square thumbnails and timestamp preservation, all executed through the single resolved `ffmpeg` binary with temp-file replacement.
+* **Plain-English Walkthrough:** Each operation validates its paths, writes to a temp file, and only then replaces the target so a failed run can never truncate the original. Container codecs decide whether a stream copy or a re-encode is required.
+* **Module:** `docs/modules/audio-dsp-and-tooling.md`
 
-### [SUBSYSTEM: Lyric-Pipeline] | Aliases: lyrics, lrc, timestamps, edit lrc, offset
+### Audio Analysis Tools
+Pure-TypeScript PCM analysis: an FFT magnitude spectrum, lossless-integrity auditing that flags band-limited upscales, and rhythm analysis producing BPM plus audible start and end bounds.
+* **Plain-English Walkthrough:** PCM is decoded once, framed, and transformed. A full-band spectrum passing above the cutoff is treated as genuine lossless; a hard cutoff suggests a transcode. The same framing feeds onset detection for tempo and bounds.
+* **Module:** `docs/modules/audio-dsp-and-tooling.md`
 
-> **1-Line Summary:** Lyrics load from sidecar files, embedded tags, cache or LRCLIB, render with per-line timestamps and offsets, and can be edited live in LRC form.
+### Multi Provider Lyric Ranking
+Fetches lyric candidates from multiple providers, fingerprints them by content so identical lyrics dedupe regardless of timestamps, and scores them against track metadata and duration.
+* **Plain-English Walkthrough:** Each provider returns candidates; the engine fingerprints and dedupes them, discards instrumental-placeholder results, then ranks by artist and title agreement plus duration proximity, preferring synced over plain text.
+* **Module:** `docs/modules/audio-dsp-and-tooling.md`
 
-- **How It Works (Plain English):** Lines carry start times in milliseconds; the shared clock computes the active line. "Edit LRC" applies raw `[mm:ss.xxx]` text straight into the live arrays and saves to tags plus sidecar for local files. The offset control shifts all lines per song and is remembered.
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/hooks/MusicHook.ts` -> `getLrcIndex`, `setAudioTime`, `setCorrectionTime`
-  - `src/renderer/utils/lyrics.ts` -> `formatLrcTimestampMs`, `parseLrcTimestamp`, `nudgeTimestamp`
-  - `src/renderer/components/lyric/MusicFull.vue` -> `handleApplyEditedLrc`, `lineTimeLabel`
+### Lyric Fetch And Rank
+Goes from a track with no lyrics through multi-provider fetch, fingerprint dedupe, instrumental rejection and scoring, to a ranked candidate list the user can apply.
+* **Plain-English Walkthrough:** A search is issued per provider, results are normalised and deduped, and the ranked list surfaces with length and offset badges so the closest version can be chosen.
+* **Module:** `docs/modules/audio-dsp-and-tooling.md`
 
-### [SUBSYSTEM: Unified-Song-Library] | Aliases: variants, dexie, fingerprint, duplicates, song identity, waveform cache, smart playlists, multi-queues, ratings
+### Lyric Pipeline
+Lyrics load from sidecar files, embedded tags, cache or online providers, render with per-line millisecond timestamps and offsets, support word-by-word fill, and can be edited live in raw LRC form.
+* **Plain-English Walkthrough:** Each line carries a millisecond start time; the shared clock decides the active line. Raw LRC edits are parsed straight into the live arrays and persisted to tags plus a sidecar file for local tracks, and a per-song offset shifts every line at once.
+* **Module:** `docs/modules/ui-and-ux.md`
 
-> **1-Line Summary:** Dexie v4 links every audio/video/lyrics file to a unified song record with waveform cache, multi-queues, smart playlists, ratings/moods/tags, excluded folders, and artist split exceptions.
+### Namida Theme Engine
+Extracts an artwork seed color without oversaturating monochrome covers, pre-bakes a small artwork glow, and drives root CSS tokens, five-level Pitch Black blending, scaled radii, the 50/50 widescreen layout and Naive UI theme overrides.
+* **Plain-English Walkthrough:** The active artwork is sampled for a seed color, with a saturation guard that keeps grayscale covers neutral. Those values become CSS variables and Naive UI overrides, so every surface re-themes without per-component work.
+* **Module:** `docs/modules/ui-and-ux.md`
 
-- **How It Works (Plain English):** Ingestion matches by path, YouTube ID, fingerprint, normalized `artist|title` key with ±3s duration, then fuzzy token similarity. Dexie v3 added `waveforms`; Dexie v4 extends `songs` with multi-entry indexes (`rating`, `*artistsSplit`, `*genresSplit`, `*moods`, `*tags`) and adds `queues` and `smartPlaylists` tables without modifying v2/v3 schemas. `localMusicScanner` forwards `excludedFolders` during disk traversal and extracts `genre`, `bitrate`, and `codec`. `localMusicUtils.parseMultiArtists()` masks built-in `DEFAULT_ARTIST_EXCEPTIONS` and persisted custom allowlist names before splitting featured credits, while `evaluateSmartPlaylist()` filters and sorts local tracks in memory using rules and memoized play counts.
-- **Data Flow Diagram:**
+### Power UX Seekbar Overlays And Command Palette
+Connects SponsorBlock and chapter seekbar overlays, live cross-tab settings filtering, a native `<dialog>` command palette, threshold-gated scrobbling and live DSP signal-path telemetry.
+* **Plain-English Walkthrough:** Segment and chapter data feed the waveform overlays as marker ranges. Settings search tags every row so one query filters all tabs. The palette opens as a native top-layer dialog and searches actions plus lyric snippets.
+* **Module:** `docs/modules/ui-and-ux.md`
 
-```mermaid
-flowchart LR
-    classDef disk fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef db fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
-    classDef ui fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef legend fill:#f3f4f6,stroke:#6b7280,color:#111827
+### Tag Metadata And Lyric IO
+The main process writes native tags and sidecar lyrics per format and fetches metadata and lyrics from iTunes, MusicBrainz and LRCLIB.
+* **Plain-English Walkthrough:** Format decides the writer: ID3 for MP3, Vorbis for FLAC, and ffmpeg atoms for MP4-family containers. Lyric search returns candidates with duration and offset metadata so the closest version can be preferred.
+* **Module:** `docs/modules/ui-and-ux.md`
 
-    SCAN["localMusicScanner + excludedFolders"]:::disk --> STORE["useLocalMusicStore (visibleMusicList + minDurationSec)"]:::ui
-    PARSE["parseMultiArtists (Allowlist) & parseMultiGenres"]:::ui --> STORE
-    STORE --> DEXIE["Dexie v4: songs / variants / queues / smartPlaylists / waveforms"]:::db
-    DEXIE -->|getSongAnnotationMap + evaluateSmartPlaylist| LIB["LocalMusic View (All Tracks / Folders / Smart Playlists)"]:::ui
-    DEXIE -->|saveNamedQueue / undoClearPlayAll| QUEUE["playlist store & PlayingListDrawer"]:::ui
+### Metadata Repair And Tag Write
+Detects tracks with placeholder metadata, searches online providers, previews candidates, and writes the chosen tags and lyrics back into the file plus a sidecar.
+* **Plain-English Walkthrough:** Heuristics flag titles that are just the filename or artists that are missing, a search query is built from those fragments, and the accepted result is written natively and accompanied by a sidecar lyric file.
+* **Module:** `docs/modules/ui-and-ux.md`
 
-    subgraph Legend
-      D1["Blue: Disk & Metadata"]:::disk
-      D2["Purple: Dexie v4 Persistence"]:::db
-      D3["Green: Library & Queue UI"]:::ui
-    end
-```
+### Local Media Runtime
+Local files stream through a loopback range-capable server with cover extraction and background scanning, alongside native OS notifications, configurable Discord Rich Presence, hybrid local plus HTTPS search suggestions, an opt-in token-gated LAN remote control and a validated now-playing webhook.
+* **Plain-English Walkthrough:** Chromium cannot seek custom schemes, so a stored `local://` identity is converted to a loopback HTTP URL only at playback time. That keeps range seeking working without losing stable identity in the database.
+* **Module:** `docs/modules/backend-services.md`
 
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/services/songLibrary.ts` -> `MusicManagerLibraryDB`, `saveNamedQueue`, `saveSmartPlaylist`, `updateSongTagsAndRating`, `getSongAnnotationMap`, `evaluateSmartPlaylist`, `getOrComputeWaveformPeaks`
-  - `src/renderer/utils/localMusicUtils.ts` -> `DEFAULT_ARTIST_EXCEPTIONS`, `parseMultiArtists`, `parseMultiGenres`, `setArtistSplitExceptions`
-  - `src/main/modules/localMusicScanner.ts` -> `scanMusicFilesWithStats`, `parseMetadata`
-  - `src/renderer/store/modules/localMusic.ts` -> `visibleMusicList`, `excludedFolders`, `minDurationSec`
-  - `src/renderer/store/modules/playlist.ts` -> `addToQueueEnd`, `reorderPlayList`, `undoClearPlayAll`
-  - `src/main/modules/audioFingerprint.ts` -> `computeAudioFingerprint`, `computeWaveformPeaks`, `computePeaksFromPcm`
+### Local File Playback
+Converts a stored local identity into a seekable loopback URL, streams byte ranges to the audio element, and resolves cover art from embedded tags or folder images.
+* **Plain-English Walkthrough:** The stored scheme is converted at load time, the server answers range requests, and artwork resolves from embedded art first with folder images as the fallback.
+* **Module:** `docs/modules/backend-services.md`
 
-### [SUBSYSTEM: Namida-Theme-Engine] | Aliases: dynamic theme, seed color, pitch black, lexend deca, naive ui overrides, sliders, baked glow, widescreen split
+### Lan Party Relay
+A local-network listening party relay using length-prefixed TCP frames, HMAC-SHA256 PIN pairing, host-position projection for drift convergence, and a Windows Firewall rule helper.
+* **Plain-English Walkthrough:** Frames carry a kind flag and a length prefix so partial TCP reads reassemble correctly. Guests prove knowledge of the PIN with an HMAC proof, and each guest projects the host position forward instead of chasing every packet.
+* **Module:** `docs/modules/backend-services.md`
 
-> **1-Line Summary:** Extracts an artwork seed color without oversaturating monochrome covers, pre-bakes 64x64 artwork glow, and drives `:root` `in srgb` CSS tokens, 5-level Pitch Black blending, scaled corner radii, 50/50 widescreen player layout, and Naive UI `GlobalThemeOverrides`.
+### Lan Party Session
+Starts a host relay, pairs guests with a six-digit PIN, streams synchronised playback state, and converges each guest's player onto the host position.
+* **Plain-English Walkthrough:** The host starts the relay and shares a PIN. A guest pairs, receives state frames, and reconciles its player using drift thresholds — small drift is corrected by position projection, large drift by a hard seek.
+* **Module:** `docs/modules/backend-services.md`
 
-- **How It Works (Plain English):** `useNamidaTheme` watches the active track artwork, dark/light mode, `namidaPitchLevel` (0–5), and `namidaRadiusMult` (0.5–1.5). Pixel sampling checks weighted saturation (< 0.12 keeps neutral grayscale) and falls back to Vibrant if CORS-tainted. `useBakedArtworkGlow` pre-blurs artwork onto an offscreen 64x64 canvas once per track (`scale(1.15); opacity: 0.45`) instead of expensive live full-screen CSS blur. `NamidaWaveformSeekbar` uses 54%-width bars with `computeSeekPokeScale` spring pulses, while `MusicFull.vue` (>=960px) splits 50/50 between track controls and a segmented Lyrics/Queue pane.
-- **Data Flow Diagram:**
+### Music Source Plugin Engine
+Installs external music sources, detects the MusicFree plugin dialect, runs plugin code inside a worker sandbox, and resolves songs through an ordered fallback chain of built-in and plugin providers.
+* **Plain-English Walkthrough:** A plugin is parsed for dialect and metadata, then executed in a dedicated worker rather than the renderer. Resolution asks each provider in order and stops at the first usable result, recording the attempt trail.
+* **Module:** `docs/modules/backend-services.md`
 
-```mermaid
-flowchart LR
-    ART[Active Track Cover] --> EXT[extractSeedRgbFromUrl]
-    ART --> GLOW[bakeArtworkGlow 64x64]
-    EXT --> ENG[namidaThemeEngine]
-    SET[Pitch Level 0..5 & Radius 0.5..1.5] --> ENG
-    ENG --> ROOT[:root CSS Vars & color-scheme]
-    ENG --> NUI[Naive UI GlobalThemeOverrides]
-    ROOT --> SHELL[AppLayout / AppMenu / SettingSection / Sliders / PlayBar]
-    GLOW --> MF[MusicFull 50/50 Widescreen Split]
-```
+### Song Source Resolution
+Takes a song identity and walks the ordered provider chain — built-in then plugins — until a playable URL is produced, recording every failed attempt.
+* **Plain-English Walkthrough:** The resolver asks each provider for a URL, records the reason for any failure, and returns the first success along with the attempt trail so the UI can explain fallbacks.
+* **Module:** `docs/modules/backend-services.md`
 
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/utils/namidaThemeEngine.ts` -> `extractSeedRgbFromImageData`, `computeNamidaCssVars`, `buildNaiveThemeOverrides`
-  - `src/renderer/composables/useNamidaTheme.ts` -> `useNamidaTheme`, `extractSeedRgbFromUrl`, `applyNamidaThemeToDocument`
-  - `src/renderer/composables/useBakedArtworkGlow.ts` -> `useBakedArtworkGlow`, `bakeArtworkGlow`
-  - `src/renderer/utils/waveformHelpers.ts` -> `computeSeekPokeScale`, `dedupeArtworkCovers`
-  - `src/renderer/components/lyric/MusicFull.vue` -> `rightPaneTab`, `onQueueDrop`, `getKaraokeWordProgress`
-  - `src/renderer/components/namida/MultiArtworkCard.vue` -> `gridTiles`
-  - `src/renderer/App.vue` -> `useNamidaTheme`
-  - `src/renderer/views/set/SettingSection.vue` -> `.namida-settings-card`
-  - `src/renderer/styles/namida.css` -> `:root`, `.n-slider`, `.namida-range`
-
-### [SUBSYSTEM: Web-Audio-DSP-And-Gapless-Pipeline] | Aliases: dsp graph, eq, autoeq, parametric, preamp, mono, preservespitch, gapless
-
-> **1-Line Summary:** Routes audio through a single WeakMap-guarded `AudioDspGraph` (`Preamp -> 10-band or AutoEQ parametric BiquadFilters -> Mono/Stereo channel mode -> Master Gain -> Analyser -> Destination`) alongside detached standby gapless pre-buffering.
-
-- **How It Works (Plain English):** `audioService.ts` attaches its primary `HTMLAudioElement` to `audioDspGraph`, which caches `(AudioContext, MediaElementAudioSourceNode)` in `WeakMap`s so `createMediaElementSource` is never called twice. Importing an EqualizerAPO/AutoEQ `.txt` profile parses `Preamp` and `PK`/`LSC`/`HSC` filters and dynamically rebuilds the `BiquadFilterNode` chain. Mono downmix toggles `channelCount = 1` (`explicit`), while `preservesPitch` updates all vendor pitch flags on the media element. Separately, `playlist.ts` triggers `prepareGaplessNext()` to warm the next URL in an isolated, muted `standbyAudio` element that never registers with `mediaCoordinator` or Web Audio.
-- **Data Flow Diagram:**
-
-```mermaid
-flowchart LR
-    classDef src fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef dsp fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
-    classDef out fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef warm fill:#fef3c7,stroke:#d97706,color:#78350f
-    classDef legend fill:#f3f4f6,stroke:#6b7280,color:#111827
-
-    EL["Primary HTMLAudioElement (preservesPitch)"]:::src -->|WeakMap MediaElementSource| PRE["Preamp GainNode (-24..+24 dB)"]:::dsp
-    PRE -->|eqEnabled = true| EQ["BiquadFilterNode Chain (10-Band or AutoEQ PK/LSC/HSC)"]:::dsp
-    PRE -->|eqEnabled = false| CHAN["Channel Mode Gain (Stereo max / Mono explicit 1ch)"]:::dsp
-    EQ --> CHAN
-    CHAN --> MASTER["Master Gain + Crossfade + ReplayGain"]:::dsp
-    MASTER --> ANA["AnalyserNode (FFT 128)"]:::out
-    ANA --> DEST["AudioContext.destination (setSinkId)"]:::out
-
-    NEXT["Playlist Next Track"]:::warm -->|Detached Muted Preload| STANDBY["standbyAudio (No Coordinator / No DSP)"]:::warm
-
-    subgraph Legend
-      L1["Blue: Source"]:::src
-      L2["Purple: DSP Graph"]:::dsp
-      L3["Green: Output"]:::out
-      L4["Amber: Gapless Warm Cache"]:::warm
-    end
-```
-
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/services/audioDspGraph.ts` -> `AudioDspGraph`, `parseAutoEqProfile`, `createDefaultEqBands`, `audioDspGraph`
-  - `src/renderer/services/audioService.ts` -> `setupEQ`, `prepareGaplessNext`, `getSignalPathInfo`, `setPreservesPitch`, `setMono`, `setPreampDb`, `applyAutoEqText`
-  - `src/renderer/store/modules/playlist.ts` -> `fetchSongs`
-  - `src/renderer/components/EQControl.vue` -> `syncFromDsp`, `applyAutoEqString`
-  - `src/renderer/views/set/tabs/PlaybackTab.vue` -> `preservesPitchEnabled`, `monoAudioEnabled`, `gaplessEnabled`
-
-### [SUBSYSTEM: Power-UX-Seekbar-Overlays-And-Command-Palette] | Aliases: sponsorblock, chapters, settings search, command palette, ctrl+k, listen threshold, signal path
-
-> **1-Line Summary:** Connects SponsorBlock/chapter seekbar overlays, live cross-tab settings filtering, a native `<dialog closedby="any">` `Ctrl+K` Command Palette, threshold-gated scrobbling, and live DSP signal path telemetry.
-
-- **How It Works (Plain English):** `sponsorBlockService.ts` fetches non-music segments with a 4s `AbortController` timeout and in-memory cache while `parseChaptersFromDescription()` extracts timestamped chapters. `MusicFull.vue` and `NamidaStackedPlayer.vue` feed `abLoop`, `bookmarks`, and `segments` into `NamidaWaveformSeekbar.vue` and subscribe to `audioService`'s `markers_changed` event. `audioService.ts` gates `recordTrackPlay()` behind `shouldRecordPlayThreshold()` during `handleListeningStatsTick()`. Settings search injects `SETTINGS_SEARCH_KEY` into every `SettingItem.vue` while expanding all tab wrappers. `CommandPalette.vue` uses a native `<dialog closedby="any">` opened via `showModal()` backed by pure `searchCommandPaletteItems()` (including LRC lyric snippet search), and `DiagnosticsModal.vue` renders `audioService.getSignalPathInfo()`.
-- **Data Flow Diagram:**
-
-```mermaid
-flowchart LR
-    classDef svc fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    classDef ui fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef diag fill:#ede9fe,stroke:#7c3aed,color:#4c1d95
-    classDef legend fill:#f3f4f6,stroke:#6b7280,color:#111827
-
-    SB["sponsorBlockService (4s Timeout + Cache + Chapters)"]:::svc --> MF["MusicFull & NamidaStackedPlayer"]:::ui
-    AS["audioService (markers_changed + Threshold Scrobble + getSignalPathInfo)"]:::svc --> MF
-    MF --> SEEK["NamidaWaveformSeekbar (A-B / Bookmarks / Segments)"]:::ui
-    AS --> STATS["ListeningStatsModal (Thresholds + Delete)"]:::diag
-    AS --> DIAG["DiagnosticsModal (Live Audio Signal Path)"]:::diag
-    CPH["commandPaletteHelpers (Actions + Lyric Snippets)"]:::svc --> CMD["CommandPalette (Native <dialog closedby=any>)"]:::ui
-    SET["Settings Header (SETTINGS_SEARCH_KEY)"]:::svc --> ITEM["SettingItem (Cross-Tab v-show Filter)"]:::ui
-
-    subgraph Legend
-      P1["Blue: Services & Pure Helpers"]:::svc
-      P2["Green: Interactive UX & Overlays"]:::ui
-      P3["Purple: Telemetry & Stats Modals"]:::diag
-    end
-```
-
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/services/sponsorBlockService.ts` -> `fetchSponsorBlockSegments`, `parseChaptersFromDescription`, `findActiveSkipSegment`
-  - `src/renderer/components/namida/NamidaWaveformSeekbar.vue` -> `abLoopOverlay`, `renderedBookmarks`, `renderedSegments`
-  - `src/renderer/services/listeningStatsService.ts` -> `shouldRecordPlayThreshold`, `removeScrobbleEntry`, `removeTrackStat`
-  - `src/renderer/views/set/keys.ts` -> `SETTINGS_SEARCH_KEY`
-  - `src/renderer/utils/commandPaletteHelpers.ts` -> `searchCommandPaletteItems`, `extractLyricSnippet`
-  - `src/renderer/components/namida/CommandPalette.vue` -> `openPalette`, `onDialogClick`, `executeItem`
-  - `src/renderer/components/player/DiagnosticsModal.vue` -> `refreshSignalPath`
-
-### [SUBSYSTEM: Tag-Metadata-And-Lyric-IO] | Aliases: tags, artwork, rename, lrclib, metadata fetch
-
-> **1-Line Summary:** The main process writes native tags and sidecar lyrics per format and fetches metadata/lyrics from iTunes, MusicBrainz and LRCLIB.
-
-- **How It Works (Plain English):** `node-id3` handles MP3, `flac-tagger` FLAC, and ffmpeg the iTunes atoms for m4a/mp4/opus/ogg/wav. Lyric search returns candidates with duration and offset metadata so the picker can prefer the closest version.
-- **Code Anchors (Grep Targets):**
-  - `src/main/modules/tagAndMetadataManager.ts` -> `fetchFromITunes`, `fetchFromMusicBrainz`, `lrcTimeBounds`, `local-music:update-tags-and-file`
-
-### [SUBSYSTEM: Local-Media-Runtime] | Aliases: local protocol, range seeking, scanner, covers, notifications, suggestions, discord rpc
-
-> **1-Line Summary:** Local files stream through a loopback protocol with range seeking and cover extraction, and are scanned into the library in the background alongside native OS notifications, configurable Discord Rich Presence, and hybrid local + HTTPS YouTube search suggestions.
-
-- **How It Works (Plain English):** Chromium cannot seek custom schemes, so playable URLs are converted at playback time while stored URLs stay `local://` for identity checks. Covers come from embedded art or folder images. Search suggestions merge local Dexie library titles/artists/albums with HTTPS YouTube autocomplete (`fetchYouTubeSuggestions`). Discord RPC only connects when a real Discord Application ID is configured (`resolveDiscordClientId`), and sleep-timer completion invokes native Electron `Notification`.
-- **Code Anchors (Grep Targets):**
-  - `src/renderer/utils/localMediaUrl.ts` -> `toPlayableMediaUrl`, `filePathToMediaUrl`
-  - `src/renderer/utils/localMusicUtils.ts` -> `toSongResult`, `parseLrcToILyric`
-  - `src/renderer/hooks/IndexDBHook.ts` -> `musicDB`, `getMusicDBInstance`
-  - `src/renderer/services/osMediaSession.ts` -> `bindOsMediaSessionHandlers`, `updateOsMediaMetadata`
-  - `src/main/modules/otherApi.ts` -> `fetchYouTubeSuggestions`, `initializeOtherApi`
-  - `src/main/modules/discordRpc.ts` -> `resolveDiscordClientId`, `setDiscordClientId`, `initializeDiscordRpc`
-  - `src/main/modules/playbackStateHub.ts` -> `initializePlaybackStateHub`, `dispatchPlayStateUpdate`, `dispatchCurrentSongUpdate`
-  - `src/main/modules/remoteControl.ts` -> `normalizeRemoteControlConfig`, `isRemoteRequestAuthorized`, `resolveRemoteBindHost`
-
-### [SUBSYSTEM: Namida-Core-Backend-Services] | Aliases: lan sync, party relay, ffmpeg tools, multi provider lyrics, history ledger, audio analysis, sqlite store
-
-> **1-Line Summary:** Main and renderer backend architecture porting Namida's core engine: lossless ffmpeg media operations, multi-provider lyric ranking, LAN Listening Party TCP relay with HMAC-SHA256 PIN authentication, day-bucketed Dexie listening ledger, 5-platform history ingestion, pure-TS FFT fake-lossless/rhythm analysis, and WAL-mode SQLite storage.
-
-- **How It Works (Plain English):** High-performance lossless audio clipping and silence detection run in the main process via spawned FFmpeg pipelines without transcode degradation. Multi-provider lyric engine fetches and ranks candidates across LRCLIB, Netease, and QQ Music with instrumental detection. LAN Listening Party broadcasts track state over length-prefixed TCP binary frames with HMAC pairing security and local drift convergence. Pure-TypeScript FFT spectrum analysis measures high-frequency cutoffs to detect fake lossless upconversions and tracks BPM rhythmic energy onsets.
-- **Code Anchors (Grep Targets):**
-  - `src/main/modules/ffmpegTools.ts` -> `losslessAudioClip`, `silenceDetect`, `extractWaveformPeaks`
-  - `src/main/modules/multiProviderLyrics.ts` -> `searchMultiProviderLyrics`, `isLikelyInstrumentalLrc`
-  - `src/main/modules/nowPlayingWebhook.ts` -> `dispatchNowPlayingWebhook`, `configureNowPlayingWebhook`
-  - `src/main/modules/partyRelayServer.ts` -> `startPartyServer`, `stopPartyServer`, `initializePartyRelay`
-  - `src/renderer/services/partyController.ts` -> `reconcilePartyPlayback`, `shouldHardSeek`, `computeTargetPlaybackPosition`
-  - `src/renderer/services/historyLedgerService.ts` -> `recordHistoryEntry`, `getDayBucketSummary`, `pruneHistoryOlderThan`
-  - `src/main/modules/historyImporter.ts` -> `detectHistoryFormat`, `parseHistoryFile`, `initializeHistoryImporter`
-  - `src/main/modules/audioAnalysisTools.ts` -> `detectFakeLossless`, `analyzeRhythm`, `computeFftMagnitudeSpectrum`
-  - `src/main/modules/sqliteStore.ts` -> `SqliteKvStore`, `initializeSqliteStore`
-  - `src/shared/stringCleanUtils.ts` -> `cleanString`, `foldConfusables`, `cleanTrackTitle`
-  - `src/shared/missingTrackMatcher.ts` -> `matchMissingTracks`, `mergeLibraryBackups`
-  - `src/shared/romanizerExtra.ts` -> `romanizeHangul`, `romanizeJapaneseExtra`
-  - `src/renderer/services/deviceEqProfiles.ts` -> `getProfileForDevice`, `saveDeviceProfile`, `bindDeviceEqProfileListener`
-
-## 4. Verification & Health Checks
-
-### [VERIFY: Automated-Check-Suite] | Aliases: test commands, build check, typecheck, lint, sweep gate
-
-> **1-Line Summary:** Commands every AI must run to prove nothing broke before committing.
-
-- **Type & Lint Check:** `npm run typecheck:web` and `npm run typecheck:node` (both must exit 0); `npx eslint ./src` (the `no-empty` count must stay 0). On a fresh clone run `npm run build` first — it generates the gitignored `auto-imports.d.ts` / `components.d.ts` stubs that the type checks require.
-- **Automated UI / Logic Verification:** `npx vitest run` (all unit tests must pass).
-- **English-Sweep Gate:** `node .sweep-gate.mjs` (must report 0 unexplained CJK lines).
-- **Bundle Check:** `npm run build` (electron-vite build must exit 0).
-- **Portable `.exe` Packaging Command:** `npm run build:portable` (rapid-test artifact); `npm run build:installer` (NSIS).
-
-## 5. Recipes: How to Add New Things Safely
-
-- **To add a new video format field (e.g. codec, fps):**
-  1. Edit `src/main/modules/youtubeFormats.ts` -> `mapAndGroupFormats` and the `YtVideoFormat` interface.
-  2. Surface it in `src/renderer/utils/videoQualityHelpers.ts` -> `formatQualityRow`.
-  3. Render it in `src/renderer/components/player/VideoSourcePopover.vue` -> quality row template.
-- **To add a new main-process capability:**
-  1. Create a module under `src/main/modules/` and register `ipcMain.handle('domain:action', ...)` in its initializer.
-  2. Expose it in `src/preload/index.ts` -> the `window.api` bridge (keep it optional-chained in tests).
+## 4. Recipes: How to Add New Things Safely
+* **Add a video format field (codec, fps, size):**
+  1. Extend the format mapping in `src/main/modules/youtubeFormats.ts :: mapAndGroupFormats` and its format interface.
+  2. Surface it in `src/renderer/utils/videoQualityHelpers.ts :: formatQualityRow`.
+  3. Render it in `src/renderer/components/player/VideoSourcePopover.vue :: downloadVideoQuality`.
+* **Add a main-process capability:**
+  1. Create a module under `src/main/modules/` and register its IPC handlers in an `initialize...` function.
+  2. Add the channel to the allowlists in `src/preload/index.ts :: VALID_INVOKE_CHANNELS`.
   3. Call it from a renderer service; never touch `fs` from the renderer.
-- **To add a player control or toggle:**
-  1. Add state/action in `src/renderer/store/modules/playerCore.ts` and re-export it in `src/renderer/store/modules/player.ts`.
-  2. Route button clicks through `src/renderer/hooks/usePlaybackControl.ts` so the play state stays single-sourced.
-- **To add a lyric display option:**
-  1. Add the field to `src/renderer/types/lyric.ts` -> `LyricConfig` and `DEFAULT_LYRIC_CONFIG`.
-  2. Add the toggle in `src/renderer/components/lyric/LyricSettings.vue`.
-  3. Consume it in `src/renderer/components/lyric/MusicFull.vue` (config is mirrored via `src/renderer/utils/lyricConfig.ts` -> `writeLyricConfig`).
-- **To update project documentation:** follow the project documentation blueprints; every section needs a `### [TYPE: slug] | Aliases: ...` header and a one-line summary. Never add line-number anchors.
+* **Add a player control or toggle:**
+  1. Add state and the action in `src/renderer/store/modules/playerCore.ts :: setIsPlay`.
+  2. Route clicks through `src/renderer/hooks/usePlaybackControl.ts :: playMusicEvent` so play state stays single-sourced.
+* **Add a lyric display option:**
+  1. Add the field to `src/renderer/types/lyric.ts :: LyricConfig` and its default.
+  2. Add the toggle in the lyric settings UI.
+  3. Consume it in `src/renderer/components/lyric/MusicFull.vue :: rightPaneTab`.
+* **Add a history import format:**
+  1. Extend the format union in `src/main/modules/historyImporter.ts :: detectHistoryFormat`.
+  2. Add a normaliser branch in `src/main/modules/historyImporter.ts :: parseExternalHistoryJson`.
+  3. Cover it in `tests/historyImporter.test.ts :: parseExternalHistoryJson`.
+* **Change the Dexie schema:** bump the version block in `src/renderer/services/songLibrary.ts :: getLibraryDB` — see `Dexie Schema Index Versioning`.
+* **Update project documentation:** every doc item needs a `### [TYPE: Slug] | Aliases: ...` header with an immediate `> **1-Line Summary:**` line, `path :: symbol` anchors with no line numbers, and cross-links that resolve inside `docs/`.

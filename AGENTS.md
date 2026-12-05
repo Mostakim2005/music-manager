@@ -1,35 +1,53 @@
 # Project Operating Instructions (`AGENTS.md`)
-> **Notice:** This project inherits user persona, confirmation gates, and documentation blueprints from the global master `AGENTS.md`. Do not duplicate those rules here.
+> Inherits universal operating rules, tool routing, security boundaries, and delivery workflow from global `AGENTS.md`. Do not duplicate those rules here.
 
-## 1. Project Tech Stack & Environment
-* **Runtime / Language:** Node.js v20+, TypeScript 5+, Electron 30+
-* **Framework / Host:** Vue 3 + Vite + Tailwind CSS + Naive UI + Pinia
-* **Target OS / Build Output:** Windows 10/11 x64 portable `.exe` and NSIS installer `.exe`. Every cloud release binary uses the self-identifying naming scheme `MusicManager-Electron-Chromium-v<Version>-branch-<BranchSlug>-<ShortSHA>-<Type>.<ext>` across all deduplicated branches.
-* **Local Media Tools:** Bundled `yt-dlp` and `ffmpeg` in `resources/bin/` (auto-downloaded on `npm install` via `scripts/fetch-binaries.mjs`)
+## 1. Run & Recover
+- **Build bundle (generates type stubs):** `npm run build` (`electron-vite build`)
+- **Typecheck & tests:** `npm run typecheck && npm test`
+- **Full local sweep:** `npm run test:all` (typecheck + vitest + `.sweep-gate.mjs` + i18n lint)
+- **Smoke check:** `python scripts/validate-repo.py` and `npm test`.
 
-## 2. Mandatory Verification & Build Commands
-* **Type Check:** `npm run typecheck` (`npm run typecheck:node && npm run typecheck:web`)
-* **Test Suite:** `npm test` (`vitest run`, 23 test files, 207 tests)
-* **English Sweep Gate:** `node .sweep-gate.mjs` (must exit 0 with 0 non-exempt CJK lines)
-* **Bundle Build:** `npm run build` (generates bundle and auto-import component stubs)
-* **Portable Exe Build:** `npm run build:portable`
-* **NSIS Installer Build:** `npm run build:installer`
+## 2. Repository Identity & Stack
+- **Project Name:** Music Manager
+- **Verification Mode:** `GitHub-First (Remote Configured)` — `origin` is `Mostakim2005/music-manager`; `upstream` is read-only `algerkong/AlgerMusicPlayer` (never push to `upstream`).
+- **Runtime / Stack:** Node.js 20+ (CI pins `node-version: 20`), TypeScript 5.9, Electron 40 + Vue 3.5 + Vite 6 (`electron-vite`) + Pinia 3 + Naive UI 2.43 + Tailwind 3.4 + Sass.
+- **Target OS / Output:** Windows 10/11 x64 — `MusicManager-Electron-Chromium-v<Version>-branch-<BranchSlug>-<ShortSHA>-<Type>.<ext>` (portable `.exe` & NSIS installer).
+- **Tools & Local Ports:** Bundled `yt-dlp` and `ffmpeg` under `resources/bin/` via `scripts/fetch-binaries.mjs` on `postinstall` (no `%LOCALAPPDATA%\SharedLibraries`). Ports: remote-control HTTP `31888` (`127.0.0.1`), LAN Listening Party relay `31890`, ephemeral local media range server.
 
-## 3. Repository Directory Structure & Conventions
-* `src/main/` — Electron main process: YouTube engine (`yt-dlp` / `ffmpeg`), local file manager, tags & metadata manager, MPRIS / tray.
-* `src/preload/` — Context bridge exposing `window.api` and `window.electron` to the renderer.
-* `src/renderer/` — Vue 3 user interface: fullscreen player, playbar, track editor, video source popover, Dexie IndexedDB.
-* `src/shared/` — Cross-process types, app update constants, and transliteration helpers.
-* `resources/` — Application icons, manifest, and `bin/` directory for external executables.
-* `docs/` — Core Search-First documentation suite:
-  * `PRODUCT.md` — Permanent source of truth for user intentions, active feature checklist, and merge wishlist.
-  * `ARCHITECTURE.md` — Visual Mermaid diagrams, tech stack rationale, subsystem mechanics, and extension recipes.
-  * `DECISIONS_AND_TRAPS.md` — Architectural pivots and engineering landmines.
-  * `VISUAL_GUIDE.html` — Interactive browser dashboard rendering intentions, Mermaid diagrams, decisions, and landmines visually.
+## 3. Verification & Build Commands
+*(Mirrored in `.github/workflows/ci.yml`.)*
+- **Format & Lint:** `npm run lint` (`eslint ./src --fix` + `npm run lint:i18n`); `@typescript-eslint/no-empty` must stay 0.
+- **Typecheck:** `npm run typecheck` (`typecheck:node` then `typecheck:web`; run `npm run build` first on fresh clone).
+- **Unit Tests:** `npm test` (`vitest run`, 29 files / 253 tests).
+- **English Sweep Gate:** `node .sweep-gate.mjs` (0 non-exempt CJK lines).
+- **Security Scan:** `npm audit --omit=dev --audit-level=critical`.
+- **Build & Packaging:** `npm run build`, `npm run build:portable`, `npm run build:installer`.
+- **Structure & Doc Parity:** `python scripts/validate-repo.py`.
 
-## 4. Repository-Specific Engineering Traps
-* **TRAP 1: Single FFmpeg Binary** — Never reintroduce `ffmpeg-static`. Always resolve via `getFfmpegPath()`.
-* **TRAP 2: Linked Video Muted Playback** — The linked video element must never claim playback exclusivity or unmute; the audio element is the sole sound source and master clock.
-* **TRAP 3: Cancel Fade Timers on Resume** — Always call `cancelFadeTimer()` when playing/resuming to avoid ghost pauses.
-* **TRAP 4: Type Stub Generation** — On fresh clones, run `npm run build` once before `npm run typecheck` to generate `auto-imports.d.ts` and `components.d.ts`.
-* **TRAP 5: Tag-Triggered Releases** — Never push a `v*` tag until `main` has all rebranding, URLs, and attribution commits clean and verified.
+## 4. Repository Layout
+- `.github/workflows/` — `ci.yml` (push/PR verification), `build.yml` (tag `v*` releases), `pr-check.yml` (commitlint).
+- `src/main/` — Electron main process (`index.ts`, `lyric.ts`, `modules/`).
+- `src/preload/` — context bridge (`window.api` allowlisted IPC).
+- `src/renderer/` — Vue 3 UI (`views/`, `components/`, `stores/`, `services/`, Dexie IndexedDB).
+- `src/shared/` — cross-process types, string cleaners, missing-track matcher, romanizers.
+- `src/i18n/lang/` — `en-US` only (deliberate CJK exemption).
+- `resources/` — icons, `html/remote-control.html`, `bin/`.
+- `tests/` — Vitest unit tests (`tests/**/*.test.ts`).
+- `scripts/` — build, packaging, i18n, `validate-repo.py`, `report-ci-failure.py`.
+- `docs/` — Plain Markdown documentation (`PRODUCT.md`, `ARCHITECTURE.md`, `DECISIONS_AND_TRAPS.md`, `modules/`). `docs/private/` is gitignored.
+- `preview/` — `preview/visual-guide.html` (HTML never lives inside `docs/`).
+
+## 5. Critical Trap Warnings
+*(Full rationale and code anchors live in `docs/DECISIONS_AND_TRAPS.md` and `docs/modules/landmines.md`.)*
+- **Only One FFmpeg Binary:** Never reintroduce `ffmpeg-static`; resolve via `getFfmpegPath()`.
+- **Linked Video Never Owns Playback / Audio Is Master Clock:** `<video>` is permanently muted and slaved to `<audio>`.
+- **Cancel Fade Timer On Resume:** Resume must call `cancelFadeTimer()` or a ghost pause fires 200ms later.
+- **Lyric Start Times Are Milliseconds:** `ILyricText.startTime` is ms; only `lrcTimeArray` is seconds.
+- **Store Media URLs As Local Scheme:** Persist `local://`; convert with `toPlayableMediaUrl()` at playback only.
+- **Dexie Schema Index Versioning:** Bump Dexie version block on any index change.
+- **Rewrite Catch Comments In English:** Preserve `catch { // reason }` comments; keep `no-empty` at 0.
+- **Ship Only `en-US` Locale Paks:** Never widen `build.electronLanguages` past `['en-US']`.
+- **Sandbox Cannot Launch GUI:** Verify packaging statically in agent shell.
+- **Tag Releases Only From Clean Main / No Nested Outer Git / Self-Identifying Binaries:** Keep repo unnested, `main` clean before tagging, and use full self-identifying binary filenames.
+- **Centralized Playback Hub & Security Boundaries:** One hub, `webSecurity`/`sandbox` on, LAN control token-gated, DSP only via `audioDspGraph`, mask allowlisted artists, native `<dialog closedby="any">`.
+- **Transitive DevDependency Advisories:** Gate `npm audit` on production `--omit=dev --audit-level=critical`.

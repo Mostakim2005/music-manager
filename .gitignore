@@ -69,4 +69,8 @@ src/renderer/components.d.ts
 # Internal housekeeping notes, not for the public repo
 docs/private/
 
+# CI stage logs and patch-ready failure reports
+.ci-logs/
+.ci-report/
+
 resources/bin/*.exe

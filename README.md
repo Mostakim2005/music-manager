@@ -89,9 +89,10 @@ whenever a `v*` tag is pushed:
 | Document | What it holds |
 | --- | --- |
 | [`docs/PRODUCT.md`](docs/PRODUCT.md) | User intentions, active feature map, and the merge wishlist |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Visual system map, tech stack rationale, subsystems, recipes |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Visual system map, tech stack rationale, subsystem and flow index, recipes |
 | [`docs/DECISIONS_AND_TRAPS.md`](docs/DECISIONS_AND_TRAPS.md) | Why we chose each approach, what failed, and the do-not-touch landmines |
-| [`docs/VISUAL_GUIDE.html`](docs/VISUAL_GUIDE.html) | Interactive browser dashboard of intent, architecture, decisions and traps |
+| [`docs/modules/`](docs/modules/) | Deep per-domain walkthroughs, diagrams and code anchors |
+| [`preview/visual-guide.html`](preview/visual-guide.html) | Interactive browser dashboard of intent, architecture, decisions and traps |
 
 ## Development
 
@@ -116,7 +117,8 @@ music-manager/
 ├── src/renderer/        Vue 3 frontend (views, components, stores, services)
 ├── src/shared/          Code shared between main and renderer
 ├── tests/               Vitest unit tests
-├── docs/                PRODUCT / ARCHITECTURE / DECISIONS_AND_TRAPS / VISUAL_GUIDE
+├── docs/                PRODUCT / ARCHITECTURE / DECISIONS_AND_TRAPS + modules/
+├── preview/             Browser visual guide (HTML)
 └── scripts/             Build, packaging and i18n tooling
 ```
 
